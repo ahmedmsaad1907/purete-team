@@ -158,7 +158,7 @@ const GOVAR=Object.fromEntries(GOV.map(g=>[g[0],g[1]]));
 // المنتجات والعروض وتعليمات المساعد متخزنة في قاعدة البيانات (بتتحمل بعد الدخول بس)
 let PRODUCTS=[],OFFERS=[],KB={},READY=[],AI_RULES='',MOD_EN={};
 const SHIFTS={allday:{n:'طول اليوم',from:null,l:'طول اليوم'},morning:{n:'صباحي',from:10,l:'10 ص - 6 م'},night:{n:'مسائي',from:18,l:'6 م - 2 ص'},custom:{n:'شيفت مخصوص',from:null,l:'حسب الاتفاق'}};
-const ROLES={owner:'المالك (مشاهدة بس)',admin:'المدير',manager:'مديرة المودريتورز',mod:'مودريتور',designer:'ديزاينر',creator:'كونتنت كرييتور'};
+const ROLES={owner:'الإدارة',admin:'المدير',manager:'مديرة المودريتورز',mod:'مودريتور',designer:'ديزاينر',creator:'كونتنت كرييتور'};
 const OFFICE_DAYS=[0,1,3,4],REMOTE_DAYS=[2],OFF_DAYS=[5,6];
 // الخميس مفيش تأكيد أوردرات (مفيش شحن الجمعة)، والجمعة بسملة ونادين بيأكدوا الباقي
 const NO_CONFIRM_DAY=4,CATCHUP_DAY=5;
@@ -273,9 +273,9 @@ const memberUser=m=>({...(m.data||{}),u:m.u,uid:m.uid,role:m.role,active:m.activ
 function applyMember(m){if(!m||!m.u)return;const x=memberUser(m),i=S.users.findIndex(u=>u.uid===m.uid);if(i>=0)S.users[i]=x;else S.users.push(x);if(me&&me.uid===m.uid)me=x}
 
 let syncT=null,syncing=false,dirty=false;
-function save(){if(isOwner())return;dirty=true;clearTimeout(syncT);syncT=setTimeout(sync,60)}
+function save(){dirty=true;clearTimeout(syncT);syncT=setTimeout(sync,60)}
 async function sync(){if(!me)return;if(syncing){save();return}syncing=true;dirty=false;
- try{const rows=[];for(const[k,r]of docsOf())if(SNAP.get(k)!==stable(r.data))rows.push(r);
+ try{const rows=[];for(const[k,r]of docsOf())if(SNAP.get(k)!==stable(r.data)&&(!isOwner()||r.kind==='ann'))rows.push(r); // الإدارة بتبعت رسايل للفريق بس
   if(rows.length){const{error}=await sb.from('docs').upsert(rows.map(r=>({kind:r.kind,id:r.id,data:JSON.parse(JSON.stringify(r.data))})));
    if(error){netState(false);toast('مقدرتش أحفظ آخر تعديل، هجرب تاني لوحدي ('+error.message+')');setTimeout(save,5000)}
    else{netState(true);rows.forEach(r=>SNAP.set(r.kind+'|'+r.id,stable(r.data)))}}}
@@ -365,11 +365,11 @@ const OKS=['confirmed','shipped','delivered'];
 
 /* ================= القائمة ================= */
 function navItems(u){const pend=S.orders.filter(o=>o.status==='pending'||o.status==='noanswer').length;const rev=S.design.filter(d=>d.status==='review').length;
- const N={home:[u.role==='admin'?'لوحة التحكم':'النهاردة','home'],paste:['تسجيل أوردر','paste'],myorders:['أوردراتي','list'],confirm:['تأكيد الأوردرات','check',pend],shipping:['الشحن','truck'],sheet:['شيت الأوردرات','sheet'],customers:['العملاء','search'],team:['الفريق والحضور','users'],design:['طلبات التصميم','pen',u.role==='admin'?rev:S.design.filter(d=>d.status==='new').length],videos:['الفيديوهات','video'],catalog:['المنتجات والعروض','box'],assistant:['المساعد الذكي','spark'],users:['الحسابات','lock'],aikb:['تعليمات المساعد','pen']};
+ const N={home:[u.role==='admin'?'لوحة التحكم':'النهاردة','home'],paste:['تسجيل أوردر','paste'],myorders:['أوردراتي','list'],confirm:['تأكيد الأوردرات','check',pend],shipping:['الشحن','truck'],sheet:['شيت الأوردرات','sheet'],customers:['العملاء','search'],team:['الفريق والحضور','users'],design:['طلبات التصميم','pen',u.role==='admin'?rev:S.design.filter(d=>d.status==='new').length],videos:['الفيديوهات','video'],catalog:['المنتجات والعروض','box'],assistant:['المساعد الذكي','spark'],users:['الحسابات','lock'],oorders:['الأوردرات','list'],osettings:['إعداداتي','lock'],aikb:['تعليمات المساعد','pen']};
  const G={admin:[['',['home']],['الأوردرات',['confirm','shipping','sheet','customers']],['الفريق',['team','design','videos']],['المعلومات',['catalog','assistant','aikb']],['الإعدادات',['users']]],
   manager:[['',['home']],['الأوردرات',['paste','confirm','shipping','sheet','customers']],['الفريق',['team','design']],['المعلومات',['catalog','assistant']]],
   mod:[['',['home']],['الأوردرات',['paste','myorders',...(canConfirm(u)?['confirm']:[]),'customers']],['المعلومات',['catalog','assistant']]],
-  owner:[['',['home']]],
+  owner:[['',['home']],['المتابعة',['oorders','team','catalog']],['',['osettings']]],
   designer:[['',['home','design']],['المعلومات',['catalog','assistant']]],creator:[['',['home','videos']],['المعلومات',['catalog','assistant']]]}[u.role];
  return G.map(([t,ids])=>({t,items:ids.map(id=>({id,l:N[id][0],i:N[id][1],c:N[id][2]}))}))}
 
@@ -378,11 +378,11 @@ function render(){const a=$('#app');
  if(me&&(!me.active||me.deleted)){me=null;ui={};sb.auth.signOut();toast('الحساب ده اتقفل')} // القفل بيطلّع الحساب فورًا
  if(!me){a.innerHTML=loginV();return}
  if(staff(me)&&!curAtt(me)){a.innerHTML=gateV();return}
- const groups=navItems(me),all=groups.flatMap(g=>g.items);if(!all.find(i=>i.id===page)&&!((page==='person'&&isMgr(me))||page==='order'))page='home';const at=curAtt(me);
+ const groups=navItems(me),all=groups.flatMap(g=>g.items);if(!all.find(i=>i.id===page)&&!((page==='person'&&(isMgr(me)||isOwner()))||page==='order'))page='home';const at=curAtt(me);
  a.innerHTML=`<div class="app"><aside class="side"><div class="brand"><img src="${LOGO}" alt="Pureté"><div class="sub">TEAM WORKSPACE</div></div>
  ${groups.map(g=>`${g.t?`<div class="navsec">${g.t}</div>`:''}${g.items.map(i=>`<button class="nav ${i.id===page?'on':''}" data-a="go" data-p="${i.id}">${ic(i.i)}<span>${i.l}</span>${i.c?`<span class="cnt">${i.c}</span>`:''}</button>`).join('')}`).join('')}
  <div class="sidefoot"></div></aside>
- <main class="main"><div class="top"><div class="av" style="${me.role==='admin'?'background:var(--sky)':''}">${esc(me.name[0])}</div><div class="who"><b>${esc(uname(me.u))}</b><span>${ROLES[me.role]}</span></div>
+ <main class="main"><div class="top"><div class="av" style="${me.role==='admin'?'background:var(--sky)':''}">${esc(me.name[0])}</div><div class="who"><b>${esc(uname(me.u))}</b><span>${esc(me.title||ROLES[me.role])}</span></div>
  ${at?(at.out?`<span class="chip">${ic('clock',14)} خلصت الشيفت ${tm(at.out)}</span>`:`<span class="chip ok">${ic('clock',14)} في الشيفت من ${tm(at.in)}${lateMin(at)?` · متأخرة ${lateTxt(at)}`:''}</span>`):''}
  <span class="chip bad" id="net" style="display:none">مفيش نت: التعديلات هتتحفظ لما يرجع</span><div class="grow"></div>${['admin','manager','mod','owner'].includes(me.role)?`<form data-form="osearch" class="row" style="gap:6px;flex-wrap:nowrap"><input name="q" placeholder="رقم الأوردر أو الموبايل" autocomplete="off" style="width:170px;padding:7px 10px"><button class="btn sm">${ic('search',14)}</button></form>`:''}${at&&!at.out?'<button class="btn sm" data-a="checkout">إنهاء الشيفت</button>':''}<button class="btn sm ghost" data-a="mypass">${ic('lock',16)} الباسورد</button><button class="btn sm ghost" data-a="logout">${ic('logout',16)} خروج</button></div>
  <div class="content">${PAGES[page]()}</div></main></div>`}
@@ -440,7 +440,7 @@ function teamPerfV(){const team=S.users.filter(u=>staff(u)&&u.active);
  <table class="tbl"><tr><th>الاسم</th><th>النهارده</th><th>أيام الحضور</th><th>ساعات</th><th>تأخير</th><th>الشغل</th></tr>
  ${team.map(u=>{const s=stats(u);return `<tr><td><a href="#" class="b" data-a="person" data-u="${u.u}">${esc(uname(u.u))}</a><div class="mute small">${ROLES[u.role]}</div></td><td>${todayChip(u)}</td><td>${s.days}</td><td>${fmtH(s.hours)}</td><td>${s.late?`<span class="chip warn">${s.late} مرة</span>`:'<span class="mute">—</span>'}</td><td class="small">${workTxt(u,s)}</td></tr>`}).join('')}</table>
  <p class="mute small" style="padding:0 20px 14px;margin:0">دوس على أي اسم تشوف تفاصيل حضوره وشغله يوم بيوم.</p></div>`}
-function personV(){const u=U(ui.pu);if(!u||!isMgr(me))return '<div class="card empty">مش لاقي الحساب ده</div>';const s=stats(u),p=ui.dp||'today';
+function personV(){const u=U(ui.pu);if(!u||!(isMgr(me)||isOwner()))return '<div class="card empty">مش لاقي الحساب ده</div>';const s=stats(u),p=ui.dp||'today';
  const days=[...Array(14)].map((_,i)=>ymd(new Date(Date.now()-i*864e5)));
  const attRows=days.map(d=>{const recs=S.att.filter(a=>a.u===u.u&&a.d===d);const dd=new Date(d+'T12:00');const off=u.office&&OFF_DAYS.includes(dd.getDay());
   const name=dd.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'numeric'});
@@ -510,7 +510,7 @@ function saveParsed(o,id){const ts=new Date().toISOString();const rec={id,ts,rda
 
 /* ---------- الأوردرات ---------- */
 function orderRow(o,acts){return `<tr><td><a href="#" class="b" data-a="order" data-id="${o.id}">#${o.id}</a><div class="mute small">${dt(o.ts)} · ${tm(o.ts)}</div></td>
- <td><b>${esc(o.name)}</b><div class="small" dir="ltr" style="text-align:right"><a href="tel:${o.phone}">${o.phone}</a></div><div class="small"><a href="https://wa.me/2${o.phone}" target="_blank">واتساب</a></div>${['pending','noanswer'].includes(o.status)?riskChip(o):''}</td>
+ <td>${isOwner()?`<b>${esc(String(o.name||'').split(' ')[0])}</b><div class="small mute" dir="ltr" style="text-align:right">${maskPh(o.phone)}</div>`:`<b>${esc(o.name)}</b><div class="small" dir="ltr" style="text-align:right"><a href="tel:${o.phone}">${o.phone}</a></div><div class="small"><a href="https://wa.me/2${o.phone}" target="_blank">واتساب</a></div>`}${['pending','noanswer'].includes(o.status)?riskChip(o):''}</td>
  <td style="min-width:160px">${esc(o.city)}<div class="mute small">${esc(GOVAR[o.gov]||'')}</div></td>
  <td style="min-width:220px">${bchip(o.brand)}<div class="small" style="margin-top:4px">${esc(o.order)}</div><div class="mute small">${o.count} قطعة${o.notes?' · 📝 '+esc(o.notes):''}</div></td>
  <td class="money"><b>${money(o.total)}</b><div class="mute small">${money(o.amount)} + ${money(o.delivery)} شحن</div></td>
@@ -543,8 +543,72 @@ function orderOwnerV(o){const row=(k,v)=>v===''||v==null?'':`<tr><td class="mute
  <div class="two"><div class="card"><h3>${ic('bag')} الأوردر</h3><table class="tbl">${row('العميلة',esc(String(o.name||'').split(' ')[0]))}${row('الموبايل',`<span dir="ltr">${maskPh(o.phone)}</span>`)}${row('المحافظة',esc(GOVAR[o.gov]||o.gov||''))}${row('المنتجات',esc(o.order))}${row('عدد القطع',esc(o.count))}${row('المبلغ',money(o.amount))}${row('الشحن',money(o.delivery))}${row('الإجمالي','<b>'+money(o.total)+'</b>')}${row('سبب الإلغاء/المرتجع',esc(o.reason))}${row('سجلته',esc(uname(o.by)))}${row('وقت التسجيل',dt(o.ts)+' · '+tm(o.ts))}</table></div>
  <div class="card"><h3>${ic('clock')} اللي حصل في الأوردر</h3>${(o.log||[]).slice().reverse().map(l=>`<div class="ann"><div>${esc(l.txt)}</div><div class="m">${esc(uname(l.by))} · ${dt(l.ts)} ${tm(l.ts)}</div></div>`).join('')||'<div class="mute">مفيش</div>'}</div></div>`}
 
-/* ---- لوحة المالك: أرقام بس، من غير بيانات العملاء ومن غير تعديل ---- */
-function ownerV(){const p=ui.dp||'today',L=S.orders.filter(o=>inPeriod(dayOf(o.ts),p)),ok=L.filter(o=>OKS.includes(o.status));
+/* ================= صفحات الدكتور (المالك) ================= */
+// تفضيلاته بتتحفظ على جهازه بس
+const OP=()=>{try{return JSON.parse(localStorage.getItem('ownerPrefs')||'{}')}catch(e){return{}}};
+const setOP=p=>{localStorage.setItem('ownerPrefs',JSON.stringify({...OP(),...p}))};
+function rangeOf(p,prev){const n=p==='today'?1:p==='week'?7:30,end=Date.now()-(prev?n:0)*864e5;return[ymd(new Date(end-(n-1)*864e5)),ymd(new Date(end))]}
+function ordersIn(p,prev,b){const[f,t]=rangeOf(p,prev);return S.orders.filter(o=>{const d=dayOf(o.ts);return d>=f&&d<=t&&(!b||o.brand===b)})}
+function metr(L){const ok=L.filter(o=>OKS.includes(o.status)),dec=L.filter(o=>!['pending','noanswer'].includes(o.status)),okd=L.filter(o=>[...OKS,'returned'].includes(o.status)).length;
+ const del=L.filter(o=>o.status==='delivered'),ret=L.filter(o=>o.status==='returned').length;
+ return{n:L.length,ok:ok.length,val:ok.reduce((s,o)=>s+(+o.amount||0),0),rate:dec.length?okd/dec.length*100:null,aov:ok.length?ok.reduce((s,o)=>s+(+o.total||0),0)/ok.length:null,
+  cn:dec.length?L.filter(o=>o.status==='cancelled').length/dec.length*100:null,ret:del.length+ret?ret/(del.length+ret)*100:null,cash:del.reduce((s,o)=>s+(+o.total||0),0),pend:L.length-dec.length,web:L.filter(o=>o.by==='web').length}}
+const delta=(a,b,inv)=>{if(a==null||b==null||!b)return '';const d=Math.round((a-b)/b*100);if(!d)return '<span class="mute small">زي الفترة اللي فاتت</span>';const good=inv?d<0:d>0;return `<span class="small" style="font-weight:700;color:${good?'var(--ok)':'var(--bad)'}">${d>0?'▲':'▼'} ${Math.abs(d)}%</span> <span class="mute small">عن الفترة اللي فاتت</span>`};
+const pc=v=>v==null?'—':Math.round(v)+'%';
+const PREVTXT={today:'امبارح',week:'الأسبوع اللي قبله',month:'الشهر اللي قبله'};
+function ceoKpi(icn,val,lbl,d){return `<div class="card"><div class="row" style="justify-content:space-between"><span class="mute small" style="font-weight:700">${lbl}</span><span style="color:var(--sky)">${ic(icn,18)}</span></div><div style="font-size:28px;font-weight:800;color:var(--navy);margin:6px 0 2px">${val}</div>${d||'<span class="mute small">&nbsp;</span>'}</div>`}
+function barsV(rows,max){max=max||Math.max(1,...rows.map(r=>r[1]));return rows.map(([l,v,extra])=>`<div style="margin:7px 0"><div class="row small" style="justify-content:space-between"><span>${l}</span><b>${v}${extra?` <span class="mute" style="font-weight:400">${extra}</span>`:''}</b></div><div style="height:7px;background:var(--line2);border-radius:9px;overflow:hidden;margin-top:3px"><div style="height:100%;width:${Math.round(v/max*100)}%;background:linear-gradient(90deg,var(--navy),var(--sky));border-radius:9px"></div></div></div>`).join('')||'<div class="mute">مفيش بيانات لسه</div>'}
+function ceoAlerts(){const A=[],now=Date.now(),old=S.orders.filter(o=>['pending','noanswer'].includes(o.status)&&now-new Date(o.ts)>24*36e5);
+ if(old.length)A.push(['warn',`${old.length} أوردر مستني تأكيد من أكتر من يوم`]);
+ const sb=S.orders.filter(shopBad).length;if(sb)A.push(['bad',`${sb} أوردر موقع حالته مااتحدثتش على Shopify`]);
+ const w=S.orders.filter(o=>o.by==='web');if(w.length){const h=(now-new Date(w.reduce((m,o)=>o.ts>m?o.ts:m,'')))/36e5;if(h>24)A.push(['bad',`مفيش أوردرات نزلت من الموقع من ${Math.floor(h)} ساعة`])}
+ const risky=S.orders.filter(o=>['pending','noanswer'].includes(o.status)&&custRisk(o)).length;if(risky)A.push(['warn',`${risky} أوردر مستني تأكيد لعميلات ليهم مرتجع أو استلام ضعيف`]);
+ const absent=S.users.filter(u=>staff(u)&&u.active&&!u.deleted&&dayMode(u)!=='off'&&!curAtt(u)).length;if(absent)A.push(['info',`${absent} من الفريق لسه مسجلوش حضور النهارده`]);
+ return A}
+function ownerV(){const P=OP(),p=ui.dp||P.period||'today',b=ui.ob!==undefined?ui.ob:(P.brand||''),hr=new Date().getHours();
+ const L=ordersIn(p,0,b),M=metr(L),Pv=metr(ordersIn(p,1,b)),T=metr(ordersIn('today',0,b));
+ const nm=me.greet||me.name,onNow=S.users.filter(u=>staff(u)&&u.active&&!u.deleted&&(a=>a&&!a.out)(curAtt(u)));
+ const al=ceoAlerts(),src={},gov={},hrs=Array(24).fill(0),prod={},mods={};
+ L.forEach(o=>{src[o.src||'—']=(src[o.src||'—']||0)+1;if(o.gov)gov[o.gov]=(gov[o.gov]||0)+1;hrs[new Date(o.ts).getHours()]++;
+  if(OKS.includes(o.status)){String(o.order||'').split(/\s*\+\s*|\n/).forEach(it=>{const m=it.trim().match(/^(\d+)\s*[x×]?\s*(.+)$/i),q=m?+m[1]:1,n=(m?m[2]:it).trim();if(n)prod[n]=(prod[n]||0)+q});
+   if(o.by!=='web'){const x=mods[o.by]=mods[o.by]||{v:0,n:0};x.v+=(+o.amount||0);x.n++}}});
+ const byB={};L.forEach(o=>{const x=byB[o.brand||'']=byB[o.brand||'']||{n:0,ok:0,v:0,dec:0};x.n++;if(!['pending','noanswer'].includes(o.status))x.dec++;if(OKS.includes(o.status)){x.ok++;x.v+=(+o.amount||0)}});
+ const days=[...Array(30)].map((_,i)=>ymd(new Date(Date.now()-(29-i)*864e5))),cnt=days.map(d=>{const D=S.orders.filter(o=>dayOf(o.ts)===d&&(!b||o.brand===b));return{d,n:D.length,ok:D.filter(o=>OKS.includes(o.status)).length}}),mx=Math.max(1,...cnt.map(c=>c.n));
+ const hmx=Math.max(1,...hrs),peak=hrs.indexOf(Math.max(...hrs)),medal=['🥇','🥈','🥉'];
+ return `<div class="card" style="background:linear-gradient(135deg,var(--navy),#14508F 70%,#1d6fae);color:#fff;border:0;margin-bottom:16px;padding:26px 28px">
+ <div class="row" style="justify-content:space-between;align-items:flex-start"><div><div style="opacity:.8;font-weight:700">${new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}</div>
+ <h1 style="color:#fff;margin:6px 0 4px;font-size:30px">${hr>=5&&hr<12?'صباح الخير':hr<17&&hr>=12?'نهارك سعيد':'مساء الخير'} يا ${esc(nm)}</h1><div style="opacity:.9;font-size:16px">يارب تكون بخير النهارده 🤍 ده ملخص الشغل لحد دلوقتي</div></div>
+ <div class="row" style="gap:8px"><button class="btn sm" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent" data-a="go" data-p="oorders">${ic('bag',14)} الأوردرات</button><button class="btn sm" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent" data-a="go" data-p="team">${ic('users',14)} الفريق</button></div></div>
+ <div class="grid g4" style="margin-top:20px;gap:10px">${[['أوردرات النهارده',T.n],['اتأكد النهارده',T.ok],['مستني تأكيد',S.orders.filter(o=>['pending','noanswer'].includes(o.status)&&(!b||o.brand===b)).length],['في الشيفت دلوقتي',onNow.length]].map(([l,v])=>`<div style="background:rgba(255,255,255,.1);border-radius:14px;padding:12px 14px"><div style="opacity:.8;font-size:13px">${l}</div><div style="font-size:26px;font-weight:800">${v}</div></div>`).join('')}</div></div>
+ <div class="row" style="margin-bottom:14px;gap:10px;flex-wrap:wrap">${periodTabs()}<div class="tabs"><button class="tab ${!b?'on':''}" data-a="ob" data-b="">كل البراندات</button>${Object.keys(BRANDS).map(k=>`<button class="tab ${b===k?'on':''}" data-a="ob" data-b="${k}">${BRANDS[k].n}</button>`).join('')}</div><div class="grow"></div><span class="mute small">المقارنة مع ${PREVTXT[p]}</span></div>
+ <div class="grid g4" style="margin-bottom:16px">${ceoKpi('bag',M.n,'الأوردرات',delta(M.n,Pv.n))}${ceoKpi('sheet',money(M.val),'المبيعات المؤكدة (من غير شحن)',delta(M.val,Pv.val))}${ceoKpi('check',pc(M.rate),'نسبة التأكيد',delta(M.rate,Pv.rate))}${ceoKpi('truck',M.aov?money(Math.round(M.aov)):'—','متوسط الأوردر',delta(M.aov,Pv.aov))}</div>
+ <div class="grid g4" style="margin-bottom:16px">${ceoKpi('check',money(M.cash),'فلوس اتحصّلت (اتسلم)',delta(M.cash,Pv.cash))}${ceoKpi('info',pc(M.cn),'نسبة الإلغاء',delta(M.cn,Pv.cn,1))}${ceoKpi('info',pc(M.ret),'نسبة المرتجع',delta(M.ret,Pv.ret,1))}${ceoKpi('users',`${M.n-M.web} <span class="mute" style="font-size:15px">/ ${M.web}</span>`,'شات / موقع')}</div>
+ <div class="two" style="margin-bottom:16px"><div class="card"><h3>${ic('info')} محتاج انتباهك</h3>${al.length?al.map(([t,m])=>`<div class="wl ${t==='info'?'':t}" style="margin:6px 0">${t==='bad'?'✕':'!'} ${esc(m)}</div>`).join(''):'<div class="wl ok">✓ كله ماشي تمام، مفيش حاجة محتاجة تدخل منك</div>'}</div>
+ <div class="card"><h3>${ic('users')} في الشيفت دلوقتي</h3>${onNow.length?onNow.map(u=>{const a=curAtt(u);return `<div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line2)"><div><b>${esc(uname(u.u))}</b> <span class="mute small">${ROLES[u.role]}</span></div><span class="chip ${lateMin(a)?'warn':'ok'}">من ${tm(a.in)}${lateMin(a)?' · متأخرة':''}</span></div>`}).join(''):'<div class="mute">مفيش حد في الشيفت دلوقتي</div>'}</div></div>
+ <div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${ic('sheet')} آخر 30 يوم${b?' · '+BRANDS[b].n:''}</h3><span class="mute small">العمود = الأوردرات · الغامق = المؤكد</span></div><div style="display:flex;align-items:flex-end;gap:3px;height:150px;direction:ltr;margin-top:12px">${cnt.map(c=>`<div title="${c.d}: ${c.n} أوردر · ${c.ok} مؤكد" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><div style="height:${Math.round(c.n/mx*100)}%;min-height:${c.n?3:0}px;background:var(--sky);opacity:.35;border-radius:4px 4px 0 0;position:relative"><div style="position:absolute;bottom:0;left:0;right:0;height:${c.n?Math.round(c.ok/c.n*100):0}%;background:var(--navy);border-radius:4px 4px 0 0"></div></div></div>`).join('')}</div><div class="row mute small" style="justify-content:space-between;direction:ltr;margin-top:6px"><span>${dt(days[0])}</span><span>${dt(days[29])}</span></div></div>
+ <div class="two" style="margin-bottom:16px"><div class="card tblwrap"><div style="padding:18px 20px 6px"><h3 style="margin:0">${ic('box')} البراندات</h3></div><table class="tbl"><tr><th>البراند</th><th>أوردرات</th><th>تأكيد</th><th>المبيعات</th><th>النصيب</th></tr>${Object.entries(byB).sort((a,c)=>c[1].v-a[1].v||c[1].n-a[1].n).map(([k,x])=>`<tr><td>${k&&BRANDS[k]?bchip(k):'—'}</td><td>${x.n}</td><td>${x.dec?Math.round(x.ok/x.dec*100)+'%':'—'}</td><td class="money">${money(x.v)}</td><td>${M.val?Math.round(x.v/M.val*100)+'%':'—'}</td></tr>`).join('')||'<tr><td class="mute">مفيش</td></tr>'}</table></div>
+ <div class="card"><h3>🏆 ترتيب الفريق في المبيعات المؤكدة</h3>${Object.entries(mods).sort((a,c)=>c[1].v-a[1].v).slice(0,6).map(([u,x],i)=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2)"><div>${medal[i]||'<span class="mute">'+(i+1)+'</span>'} <b>${esc(uname(u))}</b></div><div><span class="money b">${money(x.v)}</span> <span class="mute small">· ${x.n} أوردر</span></div></div>`).join('')||'<div class="mute">لسه مفيش أوردرات مؤكدة في الفترة دي</div>'}</div></div>
+ <div class="grid g3" style="margin-bottom:16px"><div class="card"><h3>${ic('bag')} أكتر المنتجات طلبًا</h3>${barsV(Object.entries(prod).sort((a,c)=>c[1]-a[1]).slice(0,7).map(([n,q])=>[esc(n),q]))}</div>
+ <div class="card"><h3>${ic('users')} الأوردرات جاية منين</h3>${barsV(Object.entries(src).sort((a,c)=>c[1]-a[1]).map(([n,q])=>[esc(n),q,M.n?Math.round(q/M.n*100)+'%':'']))}</div>
+ <div class="card"><h3>${ic('truck')} أكتر المحافظات</h3>${barsV(Object.entries(gov).sort((a,c)=>c[1]-a[1]).slice(0,7).map(([g,q])=>[esc(GOVAR[g]||g),q]))}</div></div>
+ <div class="two"><div class="card"><h3>${ic('clock')} الأوردرات بتيجي إمتى</h3><div style="display:flex;align-items:flex-end;gap:2px;height:90px;direction:ltr">${hrs.map((v,h)=>`<div title="${h}:00 · ${v} أوردر" style="flex:1;height:${Math.round(v/hmx*100)}%;min-height:2px;background:${h===peak&&v?'var(--navy)':'var(--sky)'};opacity:${v?1:.25};border-radius:3px 3px 0 0"></div>`).join('')}</div><div class="row mute small" style="justify-content:space-between;direction:ltr;margin-top:4px"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div>${M.n?`<p class="small" style="margin:10px 0 0">أكتر ساعة فيها أوردرات: <b>${peak}:00 لـ ${peak+1}:00</b></p>`:''}</div>
+ ${annV(true)}</div>`}
+// كل أوردرات الفترة للدكتور (من غير أرقام أو عناوين العملاء)
+function ownerOrdersV(){const P=OP(),p=ui.dp||P.period||'today',b=ui.ob!==undefined?ui.ob:(P.brand||''),s=ui.os||'all';
+ const L=ordersIn(p,0,b).filter(o=>s==='all'||o.status===s).sort((x,y)=>y.ts.localeCompare(x.ts));
+ return `<div class="pagehead"><div><h1>الأوردرات</h1><p>كل الأوردرات وحالتها لحظة بلحظة · دوس على رقم الأوردر تشوف تفاصيله</p></div></div>
+ <div class="row" style="margin-bottom:10px;gap:10px;flex-wrap:wrap">${periodTabs()}<div class="tabs"><button class="tab ${!b?'on':''}" data-a="ob" data-b="">كل البراندات</button>${Object.keys(BRANDS).map(k=>`<button class="tab ${b===k?'on':''}" data-a="ob" data-b="${k}">${BRANDS[k].n}</button>`).join('')}</div></div>
+ <div class="tabs" style="margin-bottom:14px"><button class="tab ${s==='all'?'on':''}" data-a="os" data-s="all">الكل (${ordersIn(p,0,b).length})</button>${Object.keys(ST).map(k=>{const c=ordersIn(p,0,b).filter(o=>o.status===k).length;return c?`<button class="tab ${s===k?'on':''}" data-a="os" data-s="${k}">${ST[k][0]} (${c})</button>`:''}).join('')}</div>
+ ${tbl(L.slice(0,300))}${L.length>300?'<p class="mute small">بيظهر آخر 300 أوردر</p>':''}`}
+function ownerSetV(){const P=OP();return `<div class="pagehead"><div><h1>إعداداتي</h1><p>بتتحفظ على جهازك ده</p></div></div><div class="two"><div class="card"><h3>${ic('sheet')} لوحتك</h3>
+ <label>الفترة اللي تفتح عليها<select id="opPeriod">${Object.entries(PERIODS).map(([k,l])=>`<option value="${k}" ${(P.period||'today')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+ <label style="margin-top:10px">البراند اللي تفتح عليه<select id="opBrand"><option value="">كل البراندات</option>${Object.keys(BRANDS).map(k=>`<option value="${k}" ${P.brand===k?'selected':''}>${BRANDS[k].n}</option>`).join('')}</select></label>
+ <button class="btn pri" style="margin-top:14px" data-a="opSave">احفظ</button></div>
+ <div class="card"><h3>${ic('lock')} حسابك</h3><table class="tbl"><tr><td class="mute">الاسم</td><td><b>${esc(me.name)}</b></td></tr><tr><td class="mute">المنصب</td><td>${esc(me.title||ROLES.owner)}</td></tr><tr><td class="mute">اسم الدخول</td><td dir="ltr">${esc(me.u)}</td></tr></table>
+ <button class="btn sm" style="margin-top:12px" data-a="mypass">${ic('lock',14)} غيّر الباسورد</button>
+ <div class="note" style="margin-top:14px">${ic('info',16)}<span>تقدر تتابع كل الأوردرات والأرقام والفريق والحضور والمنتجات، وتبعت رسايل للفريق كله من لوحتك. أرقام وعناوين العملاء مخفية لحمايتهم.</span></div></div></div>`}
+
+function ownerV_old(){const p=ui.dp||'today',L=S.orders.filter(o=>inPeriod(dayOf(o.ts),p)),ok=L.filter(o=>OKS.includes(o.status));
  const dec=L.filter(o=>!['pending','noanswer'].includes(o.status)),okd=L.filter(o=>[...OKS,'returned'].includes(o.status)).length,cn=L.filter(o=>o.status==='cancelled').length;
  const ret=L.filter(o=>o.status==='returned').length,del=L.filter(o=>o.status==='delivered').length,web=L.filter(o=>o.by==='web');
  const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—',val=ok.reduce((s,o)=>s+(+o.amount||0),0);
@@ -743,6 +807,7 @@ function usersV(){const team=S.users.filter(u=>u.role!=='admin'&&!u.deleted),e=u
  <div class="card" id="uform"><h3>${e?`تعديل حساب ${esc(uname(e.u))}`:'حساب جديد'}</h3><form data-form="newuser">
  <label>الاسم<input name="name" required value="${esc(v.name||'')}"></label>
  <div class="row"><label style="flex:1">اسم الدخول (إنجليزي)<input name="u" required dir="ltr" pattern="[a-z0-9._]+" value="${esc(v.u||'')}" ${e?'readonly style="background:var(--line2)"':''}></label><label style="flex:1">الحرف في الأوردر<input name="code" maxlength="2" dir="ltr" value="${esc(v.code||'')}"></label></div>
+ <div class="row"><label style="flex:1">المنصب (للمالك، يظهر جنب اسمه)<input name="title" value="${esc(v.title||'')}" placeholder="مثلاً CEO & Founder"></label><label style="flex:1">اسم الترحيب (للمالك)<input name="greet" value="${esc(v.greet||'')}" placeholder="مثلاً دكتور أحمد"></label></div>
  <label>${e?'باسورد جديد (سيبه فاضي لو مش هتغيره)':'الباسورد (سيبه فاضي والسيستم يعمل واحد)'}<input name="p" autocomplete="new-password" minlength="6"></label>
  <div class="row"><label style="flex:1">الدور<select name="role">${['mod','manager','designer','creator','owner'].map(r=>`<option value="${r}" ${v.role===r?'selected':''}>${ROLES[r]}</option>`).join('')}</select></label>
  <label style="flex:1">الشيفت<select name="fixed">${[['','متغير (تختار كل يوم)'],['morning','ثابت 10 ص - 6 م'],['allday','طول اليوم']].map(([k,l])=>`<option value="${k}" ${(v.fixed||'')===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
@@ -758,7 +823,7 @@ function usersV(){const team=S.users.filter(u=>u.role!=='admin'&&!u.deleted),e=u
  <div class="row"><button class="btn pri" data-a="aiPing" ${ui.busy?'disabled':''}>اختبر المساعد</button>${aiOn()?'<button class="btn" data-a="go" data-p="assistant">جرّب المساعد</button>':''}</div></div>
  <div class="card" style="margin-top:16px;max-width:760px"><h3>${ic('dl')} النسخة الاحتياطية</h3><p class="mute small" style="margin:-4px 0 12px">كل يوم الساعة 3 الفجر بتتاخد نسخة من السيستم كله وتتحفظ في درايف بتاعك، في فولدر "Pureté Team Backups" (آخر 60 نسخة).</p><button class="btn pri" data-a="bkNow" ${ui.busy?'disabled':''}>خد نسخة دلوقتي على درايف</button></div>`}
 
-const PAGES={home:homeV,paste:pasteV,myorders:myordersV,confirm:confirmV,shipping:shippingV,sheet:sheetV,customers:customersV,team:teamV,design:designV,videos:videosV,catalog:catalogV,assistant:assistantV,users:usersV,person:personV,aikb:aikbV,order:orderV};
+const PAGES={home:homeV,paste:pasteV,myorders:myordersV,confirm:confirmV,shipping:shippingV,sheet:sheetV,customers:customersV,team:teamV,design:designV,videos:videosV,catalog:catalogV,assistant:assistantV,users:usersV,person:personV,aikb:aikbV,order:orderV,oorders:ownerOrdersV,osettings:ownerSetV};
 
 /* ================= الأحداث ================= */
 const now=()=>new Date().toISOString();
@@ -810,6 +875,9 @@ const A={
  order:el=>{if(page!=='order')ui.back=page;ui.oid=el.dataset.id;page='order';render();scrollTo(0,0)},
  person:el=>{ui.pu=el.dataset.u;page='person';render();scrollTo(0,0)},
  dp:el=>{ui.dp=el.dataset.p;render()},
+ ob:el=>{ui.ob=el.dataset.b;render()},
+ os:el=>{ui.os=el.dataset.s;render()},
+ opSave:()=>{setOP({period:$('#opPeriod').value,brand:$('#opBrand').value});ui.dp=undefined;ui.ob=undefined;toast('اتحفظ ✓ لوحتك هتفتح كده على طول');render()},
  kbSave:(el,e,quiet)=>{const r=$('#kbRules'),t=$('#kbBrand');if(!r||!t)return;S.kb.rules=r.value;const b=ui.kbb||'stem';S.kb.brands[b]=t.value;save();if(!quiet){render();toast('التعليمات اتحفظت ✓ المساعد هيلتزم بيها من الرد الجاي')}},
  kbb:el=>{A.kbSave(null,null,true);ui.kbb=el.dataset.b;ui.kbr=null;render()},
  kbTry:async()=>{A.kbSave(null,null,true);const b=$('#kbTb').value;ui.kbm=$('#kbTm').value;if(!ui.kbm.trim())return toast('اكتب رسالة تجريبية الأول');ui.busy=1;render();
@@ -828,7 +896,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.d
  if(k==='dreq'){S.design.push({id:Date.now(),b:fd.get('b'),title:fd.get('title'),size:fd.get('size'),text:fd.get('text'),due:fd.get('due'),status:'new',by:me.u,to:fd.get('to')||undefined,link:'',comments:[]});save();render();toast('الطلب وصل لـ '+uname(fd.get('to')))}
  if(k==='vreq'){const p=PRODUCTS.find(x=>x.id===fd.get('pid'));S.videos.push({id:Date.now(),b:p.b,pid:p.id,title:fd.get('title'),stage:'script',due:fd.get('due'),to:fd.get('to')||undefined});save();render();toast('الفيديو وصل لـ '+uname(fd.get('to')))}
  if(k==='newuser'){const u=fd.get('u').trim().toLowerCase(),role=fd.get('role');
-  const data={name:fd.get('name').trim(),brands:fd.getAll('b'),night:fd.getAll('nb'),code:String(fd.get('code')||'').toUpperCase(),fixed:fd.get('fixed')||null,office:!!fd.get('office')};
+  const data={name:fd.get('name').trim(),brands:fd.getAll('b'),night:fd.getAll('nb'),code:String(fd.get('code')||'').toUpperCase(),title:String(fd.get('title')||'').trim(),greet:String(fd.get('greet')||'').trim(),fixed:fd.get('fixed')||null,office:!!fd.get('office')};
   if(role==='mod'&&!data.brands.length)return toast('اختار صفحة واحدة على الأقل للمودريتور');
   const pw=String(fd.get('p')||'').trim();if(pw&&pw.length<6)return toast('الباسورد لازم 6 حروف على الأقل');
   const btn=f.querySelector('button.pri');if(btn)btn.disabled=true;
