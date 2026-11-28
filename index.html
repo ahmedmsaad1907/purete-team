@@ -325,6 +325,14 @@ async function sendOrders(list){if(!sheetOn()||!list.length)return false;
  catch(e){toast('الأوردر اتسجل عندنا بس مااتبعتش للشيت: '+e.message);return false}}
 async function sendStatus(o){if(!sheetOn())return;try{await fn('sheet',{action:'status',order:sheetPayload(o)})}catch(e){toast('الحالة اتغيرت عندنا بس مااتبعتتش للشيت: '+e.message)}}
 
+/* ---- رجوع حالة أوردرات الموقع لـ Shopify (السيرفر بيعيد المحاولة لوحده كل 10 دقايق) ---- */
+const shopBad=o=>o.by==='web'&&o.shop&&o.shop.err&&o.shop.tries>=3;
+function shopSoon(o){if(o.by==='web'&&o.shopify)setTimeout(()=>fn('shopify-sync',{id:String(o.id)}).catch(()=>{}),2500)}
+function shopRowV(o){if(o.by!=='web'||!o.shopify)return '';const sh=o.shop||{};
+ const st=sh.err?`<span class="chip ${sh.tries>=3?'bad':'warn'}">مااتحدثش (${sh.tries} محاولة)</span><div class="mute small">${esc(sh.err)}</div>${isMgr(me)?`<button class="btn sm" style="margin-top:6px" data-a="shopRetry" data-id="${esc(o.id)}">جرّب تاني</button>`:''}`:sh.done?'<span class="chip ok">متحدث ✓</span>':'<span class="mute">لسه</span>';
+ return `<tr><td class="mute" style="width:130px">على Shopify</td><td>${st}${(sh.hist||[]).length?`<div class="mute small" style="margin-top:4px">${esc(sh.hist[sh.hist.length-1].txt)} · ${dt(sh.hist[sh.hist.length-1].ts)} ${tm(sh.hist[sh.hist.length-1].ts)}</div>`:''}</td></tr>`}
+function shopAlertV(){const bad=S.orders.filter(shopBad);return bad.length?`<div class="note" style="margin-bottom:16px;background:var(--badbg);border-color:#F5C9C4;color:var(--bad)">${ic('info',16)}<span><b>${bad.length} أوردر موقع حالتهم مااتحدثتش على Shopify:</b> ${bad.slice(0,8).map(o=>`<a href="#" data-a="order" data-id="${esc(o.id)}">#${esc(o.id)}</a>`).join(' · ')} — افتح الأوردر تشوف السبب ودوس "جرّب تاني".</span></div>`:''}
+
 /* ================= الحضور والصلاحيات ================= */
 let me=null,page='home',parsed=[],ui={};
 function curAtt(u){const l=S.att.filter(a=>a.u===u.u).sort((x,y)=>y.in.localeCompare(x.in))[0];if(!l)return null;if(!l.out&&Date.now()-new Date(l.in)<14*36e5)return l;if(l.d===today())return l;return null}
@@ -439,7 +447,7 @@ function webHealthV(){const w=S.orders.filter(o=>o.by==='web');if(!w.length)retu
  return h>24?`<div class="note" style="margin-bottom:16px;background:var(--badbg);border-color:#F5C9C4;color:var(--bad)">${ic('info',16)}<span><b>مفيش أوردرات نزلت من الموقع من ${Math.floor(h)} ساعة.</b> لو فيه أوردرات على Shopify ومش ظاهرة هنا، يبقى الربط وقف: افتح Shopify > Settings > Notifications > Webhooks واتأكد إن الاتنين موجودين.</span></div>`:''}
 function dashV(){const T=todays(),ok=T.filter(o=>OKS.includes(o.status)),pend=S.orders.filter(o=>o.status==='pending'||o.status==='noanswer');
  const here=S.users.filter(u=>u.role!=='admin'&&u.active&&onShift(u)).length,all=S.users.filter(u=>u.role!=='admin'&&u.active).length,rev=S.design.filter(d=>d.status==='review'),hr=new Date().getHours();
- return `<div class="pagehead"><div><h1>${hr>=5&&hr<15?'صباح الفل':'مساء الفل'} يا أحمد</h1><p>كل اللي بيحصل في التيم النهارده في صفحة واحدة</p></div></div>${workDateV()}${webHealthV()}
+ return `<div class="pagehead"><div><h1>${hr>=5&&hr<15?'صباح الفل':'مساء الفل'} يا أحمد</h1><p>كل اللي بيحصل في التيم النهارده في صفحة واحدة</p></div></div>${workDateV()}${webHealthV()}${shopAlertV()}
  <div class="grid g4" style="margin-bottom:16px">${kpi('users',`${here}<span class="mute" style="font-size:15px"> / ${all}</span>`,'في الشيفت دلوقتي')}${kpi('bag',T.length,'أوردرات النهارده')}${kpi('check',pend.length,'مستنية تأكيد')}${kpi('sheet',money(ok.reduce((a,o)=>a+(+o.amount||0),0)),'المبلغ المؤكد من غير الشحن')}</div>
  <div class="two"><div class="stack">${teamPerfV()}${attV()}</div><div class="stack">${coverageV()}
  <div class="card"><h3>${ic('pen')} تصميمات مستنية موافقتك</h3>${rev.length?rev.map(d=>`<div class="row" style="justify-content:space-between;margin-bottom:8px"><div>${bchip(d.b)} <b>${esc(d.title)}</b></div><button class="btn sm" data-a="go" data-p="design">افتح</button></div>`).join(''):'<div class="mute">مفيش حاجة مستنياك</div>'}</div>${annV(true)}</div></div>`}
@@ -508,7 +516,7 @@ function orderV(){const o=S.orders.find(x=>String(x.id)===String(ui.oid));if(!o)
  ${hist.length?`<button class="btn sm" style="margin-top:10px" data-a="ocust" data-ph="${esc(o.phone)}">${ic('search',14)} ليها ${hist.length} أوردر تاني · شوف تاريخها</button>`:'<p class="mute small" style="margin:10px 0 0">أول أوردر للعميلة دي</p>'}</div>
  <div class="card"><h3>${ic('bag')} الأوردر</h3><table class="tbl">${row('المنتجات',esc(o.order))}${row('عدد القطع',esc(o.count))}${row('المبلغ',money(o.amount))}${row('الشحن',money(o.delivery))}${row('الإجمالي','<b>'+money(o.total)+'</b>')}${row('ملاحظات',esc(o.notes))}${row('سبب الإلغاء/المرتجع',esc(o.reason))}</table></div>
  </div><div class="stack">
- <div class="card"><h3>${ic('info')} بيانات التسجيل</h3><table class="tbl">${row('سجلته',esc(uname(o.by)))}${row('وقت التسجيل',dt(o.ts)+' · '+tm(o.ts))}${row('يوم الشيت',o.rdate?dayName(o.rdate):'')}${row('في الشيت',!SHEETABLE.includes(o.status)?'لسه (بيتكتب بعد التأكيد)':o.sheet?'<span class="chip ok">اتكتب</span>':'<span class="chip warn">مااتبعتش</span>')}</table></div>
+ <div class="card"><h3>${ic('info')} بيانات التسجيل</h3><table class="tbl">${row('سجلته',esc(uname(o.by)))}${row('وقت التسجيل',dt(o.ts)+' · '+tm(o.ts))}${row('يوم الشيت',o.rdate?dayName(o.rdate):'')}${row('في الشيت',!SHEETABLE.includes(o.status)?'لسه (بيتكتب بعد التأكيد)':o.sheet?'<span class="chip ok">اتكتب</span>':'<span class="chip warn">مااتبعتش</span>')}${shopRowV(o)}</table></div>
  <div class="card"><h3>${ic('clock')} اللي حصل في الأوردر</h3>${(o.log||[]).slice().reverse().map(l=>`<div class="ann"><div>${esc(l.txt)}</div><div class="m">${esc(uname(l.by))} · ${dt(l.ts)} ${tm(l.ts)}</div></div>`).join('')||'<div class="mute">مفيش</div>'}</div>
  </div></div>`}
 function tbl(list,acts){return list.length?`<div class="card tblwrap"><table class="tbl"><tr><th>الأوردر</th><th>العميلة</th><th>المنطقة</th><th>المنتجات</th><th>الإجمالي</th><th>سجلته</th><th>الحالة</th>${acts?'<th></th>':''}</tr>${list.map(o=>orderRow(o,acts)).join('')}</table></div>`:'<div class="card empty">مفيش أوردرات هنا</div>'}
@@ -729,7 +737,8 @@ const A={
  st:el=>{const o=S.orders.find(x=>x.id==el.dataset.id),s=el.dataset.s;let why='';
   if(s==='cancelled'||s==='returned'){const r=prompt('السبب؟ (اختياري)');if(r===null)return;why=r.trim()}
   o.status=s;o.reason=why;o.log.push({ts:now(),by:me.u,txt:ST[s][0]+(why?': '+why:'')});if(why)(S.notes[o.phone]=S.notes[o.phone]||[]).push({ts:now(),by:me.u,txt:`أوردر #${o.id} ${ST[s][0]}: ${why}`});
-  save();if(s==='confirmed'&&!o.sheet){sendOrders([o]).then(ok=>{if(ok){toast('#'+o.id+' اتأكد واتكتب في الشيت ✓');render()}})}else if(o.sheet)sendStatus(o);render();toast(`#${o.id}: ${ST[s][0]}`)},
+  save();shopSoon(o);if(s==='confirmed'&&!o.sheet){sendOrders([o]).then(ok=>{if(ok){toast('#'+o.id+' اتأكد واتكتب في الشيت ✓');render()}})}else if(o.sheet)sendStatus(o);render();toast(`#${o.id}: ${ST[s][0]}`)},
+ shopRetry:async el=>{ui.busy=1;try{const r=await fn('shopify-sync',{id:el.dataset.id});const x=(r.synced||[])[0];toast(!x?'متحدث أصلاً ✓':x.ok?'اتحدث على Shopify ✓':'لسه فيه مشكلة: '+x.err)}catch(e){toast(e.message)}ui.busy=0;render()},
  sheetPing:async()=>{ui.busy=1;render();try{await fn('sheet',{action:'ping'});S.cfg.flags={...S.cfg.flags,sheet:true};toast('الشيت متربط وشغال ✓')}catch(e){toast('الشيت مش شغال: '+e.message)}ui.busy=0;render()},
  resend:async()=>{const rows=sheetRows().filter(o=>!o.sheet&&SHEETABLE.includes(o.status));if(!rows.length)return toast('كل أوردرات اليوم ده متسجلة في الشيت ✓');if(await sendOrders(rows)){render();toast('اتبعت '+rows.length+' أوردر للشيت ✓')}},
  sf:el=>{ui.sf=el.dataset.f;render()},
