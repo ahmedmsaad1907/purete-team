@@ -391,11 +391,11 @@ const OKS=['confirmed','shipped','delivered'];
 
 /* ================= القائمة ================= */
 function navItems(u){const pend=S.orders.filter(o=>o.status==='pending'||o.status==='noanswer').length;const rev=S.design.filter(d=>d.status==='review').length;
- const N={home:[u.role==='admin'?'لوحة التحكم':'النهاردة','home'],paste:['تسجيل أوردر','paste'],myorders:['أوردراتي','list'],confirm:['تأكيد الأوردرات','check',pend],shipping:['الشحن','truck'],sheet:['شيت الأوردرات','sheet'],customers:['العملاء','search'],team:['الفريق والحضور','users'],design:['طلبات التصميم','pen',u.role==='admin'?rev:S.design.filter(d=>d.status==='new').length],videos:['الفيديوهات','video'],catalog:['المنتجات والعروض','box'],assistant:['المساعد الذكي','spark'],users:['الحسابات','lock'],oorders:['الأوردرات','list'],ceo:['لوحة الإدارة (زي الدكتور)','sheet'],osettings:['إعداداتي','lock'],aikb:['تعليمات المساعد','pen']};
- const G={admin:[['',['home','ceo']],['الأوردرات',['paste','myorders','confirm','shipping','sheet','customers']],['الفريق',['team','design','videos']],['المعلومات',['catalog','assistant','aikb']],['الإعدادات',['users']]],
-  manager:[['',['home']],['الأوردرات',['paste','confirm','shipping','sheet','customers']],['الفريق',['team','design']],['المعلومات',['catalog','assistant']]],
-  mod:[['',['home']],['الأوردرات',['paste','myorders',...(canConfirm(u)?['confirm']:[]),'customers']],['المعلومات',['catalog','assistant']]],
-  owner:[['',['home']],['المتابعة',['oorders','team','catalog']],['',['osettings']]],
+ const N={home:[u.role==='admin'?'لوحة التحكم':'النهاردة','home'],paste:['تسجيل أوردر','paste'],myorders:['أوردراتي','list'],confirm:['تأكيد الأوردرات','check',pend],shipping:['الشحن','truck'],sheet:['شيت الأوردرات','sheet'],customers:['العملاء','search'],team:['الفريق والحضور','users'],design:['طلبات التصميم','pen',u.role==='admin'?rev:S.design.filter(d=>d.status==='new').length],videos:['الفيديوهات','video'],catalog:['المنتجات والعروض','box'],assistant:['المساعد الذكي','spark'],users:['الحسابات','lock'],oorders:['الأوردرات','list'],ship:['شحنات بوسطة','truck'],ceo:['لوحة الإدارة (زي الدكتور)','sheet'],osettings:['إعداداتي','lock'],aikb:['تعليمات المساعد','pen']};
+ const G={admin:[['',['home','ceo']],['الأوردرات',['paste','myorders','confirm','shipping','ship','sheet','customers']],['الفريق',['team','design','videos']],['المعلومات',['catalog','assistant','aikb']],['الإعدادات',['users']]],
+  manager:[['',['home']],['الأوردرات',['paste','confirm','shipping','ship','sheet','customers']],['الفريق',['team','design']],['المعلومات',['catalog','assistant']]],
+  mod:[['',['home']],['الأوردرات',['paste','myorders',...(canConfirm(u)?['confirm']:[]),'ship','customers']],['المعلومات',['catalog','assistant']]],
+  owner:[['',['home']],['المتابعة',['oorders','ship','team','catalog']],['',['osettings']]],
   designer:[['',['home','design']],['المعلومات',['catalog','assistant']]],creator:[['',['home','videos']],['المعلومات',['catalog','assistant']]]}[u.role];
  return G.map(([t,ids])=>({t,items:ids.map(id=>({id,l:N[id][0],i:N[id][1],c:N[id][2]}))}))}
 
@@ -580,6 +580,24 @@ function bostaBoxV(o){if(!['confirmed','shipped','delivered','returned'].include
  ${isOwner()?'':`<div class="row" style="margin-top:10px;gap:6px"><button class="btn pri sm" data-a="copy" data-t="${esc(trackMsg(o))}">${ic('copy',14)} رسالة التتبع</button>${chk}</div>`}`
  :b.review&&b.review.length?`<div class="wl warn">! لقينا أكتر من شحنة بنفس الموبايل والمبلغ: اختاري الصح</div>${b.review.map(c=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line2)"><span dir="ltr">${esc(c.tn)}</span><span class="small">${esc(c.st||'')} · ${money(c.cod)} · ${c.at?dt(c.at):''}</span>${isMgr(me)?`<button class="btn sm" data-a="bostaPick" data-id="${esc(o.id)}" data-tn="${esc(c.tn)}">دي هي</button>`:''}</div>`).join('')}`
  :`<p class="mute small" style="margin:0 0 8px">${bostaOn()?'لسه مش لاقيين شحنة في بوسطة بنفس الموبايل والمبلغ المطلوب. اتأكدي إنها اتسجلت في بوسطة بنفس الرقم والمبلغ، أو اكتبي رقم الأوردر في Business Reference.':'تتبع بوسطة لسه مقفول من الإعدادات.'}</p>${chk}`}</div>`}
+// حالات بوسطة بالعربي
+const BST={10:['مستنية المندوب ياخدها','sky'],11:['مستنية المندوب ياخدها','sky'],20:['المندوب جاي ياخدها','sky'],21:['اتاخدت من عندنا','sky'],22:['في الطريق للمخزن','sky'],23:['في الطريق للمخزن','sky'],24:['في مخزن بوسطة','sky'],25:['جاهزة للخروج','sky'],30:['بتتنقل بين المخازن','sky'],40:['مع المندوب','warn'],41:['خرجت مع المندوب','warn'],45:['اتسلمت ✓','ok'],46:['رجعت لينا','bad'],47:['فيها مشكلة','bad'],48:['اتلغت','bad'],49:['اتلغت','bad'],60:['راجعة لينا','bad'],100:['ضايعة','bad'],101:['تالفة','bad'],102:['تحت المراجعة','warn'],103:['مستنية ردنا','warn'],104:['اتقفلت','sky'],105:['متوقفة','warn']};
+const bst=(c,v)=>BST[c]||[v||'—','sky'];
+function shipRowCrm(r){const o=S.orders.find(x=>x.bosta&&x.bosta.tn===r.tn)||S.orders.find(x=>[x.phone,x.phone2].includes(r.phone)&&Math.abs(codOf(x)-r.cod)<1&&!['pending','noanswer','cancelled'].includes(x.status));return o}
+function shipV(){const B=ui.bs||{};
+ if(!B.rows&&!B.loading&&!B.err)setTimeout(()=>A.bload(),0);
+ const rows=B.rows||[],cnt={};rows.forEach(r=>{const l=bst(r.code,r.state)[0];cnt[l]=(cnt[l]||0)+1});
+ return `<div class="pagehead"><div><h1>${ic('truck')} شحنات بوسطة</h1><p>حالة كل شحنة من بوسطة مباشرة · دوري برقم الموبايل أو رقم الشحنة</p></div></div>
+ <div class="card" style="margin-bottom:14px"><form data-form="bsearch" class="row" style="gap:8px;flex-wrap:nowrap"><input name="q" value="${esc(B.q||'')}" placeholder="رقم موبايل العميلة أو رقم الشحنة" autocomplete="off" style="flex:1;margin:0"><button class="btn pri">${ic('search',16)} دوّري</button>${B.q?'<button type="button" class="btn ghost" data-a="bclear">كل الشحنات</button>':''}</form>
+ ${rows.length?`<div class="row" style="margin-top:10px;gap:6px">${Object.entries(cnt).map(([l,n])=>`<span class="chip">${esc(l)} ${n}</span>`).join('')}</div>`:''}</div>
+ ${B.loading?'<div class="card empty">بيجيب من بوسطة…</div>':B.err?`<div class="card empty">${esc(B.err)}</div>`:!rows.length?'<div class="card empty">مفيش شحنات بالرقم ده في بوسطة</div>':`<div class="card tblwrap"><table class="tbl"><tr><th>رقم الشحنة</th><th>العميلة</th><th>المنطقة</th><th>التحصيل</th><th>الحالة</th><th>المحاولات</th><th>التوصيل المتوقع</th><th>في السيستم</th></tr>
+ ${rows.map(r=>{const s=bst(r.code,r.state),o=shipRowCrm(r);return `<tr><td><a href="${trkUrl(r.tn)}" target="_blank" rel="noopener" dir="ltr" class="b">${esc(r.tn)}</a><div class="mute small">${r.created?dt(r.created):''}</div></td>
+ <td><b>${esc(isOwner()?String(r.name||'').split(' ')[0]:r.name)}</b><div class="small" dir="ltr" style="text-align:right">${isOwner()?maskPh(r.phone):`<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>`}</div></td>
+ <td>${esc(r.city)}<div class="mute small">${esc(r.zone)}</div></td><td class="money"><b>${money(r.cod)}</b><div class="mute small">${r.cod?'عند الاستلام':'مدفوع'}</div></td>
+ <td><span class="chip ${s[1]}">${esc(s[0])}</span>${r.late?'<div class="chip bad" style="margin-top:4px">متأخرة</div>':''}</td><td>${r.attempts}/3</td>
+ <td class="small">${r.code===45?'<span class="mute">—</span>':r.eta?dt(r.eta):'—'}</td>
+ <td>${o?`<a href="#" data-a="order" data-id="${esc(o.id)}" class="b">#${esc(o.id)}</a><div class="mute small">${ST[o.status][0]}</div>`:'<span class="mute small">مش متسجلة</span>'}</td></tr>`}).join('')}</table></div>
+ ${B.q?'':`<div class="row" style="justify-content:center;gap:8px;margin-top:12px">${(B.page||1)>1?`<button class="btn sm" data-a="bpage" data-d="-1">السابق</button>`:''}<span class="mute small">صفحة ${B.page||1}</span>${rows.length>=50?`<button class="btn sm" data-a="bpage" data-d="1">اللي بعدها</button>`:''}</div>`}`}`}
 function bostaDashV(){if(!bostaOn())return `<div class="card"><h3>${ic('truck')} تتبع بوسطة</h3><p class="mute small">مقفول. لما تشغله السيستم هيشيك كل نص ساعة على الشحنات ويحدّث الحالة لوحده (مع الشحن / اتسلم / مرتجع) ويكتبها في الشيت وShopify.</p><button class="btn pri sm" data-a="bostaFlag" data-on="1">شغّل تتبع بوسطة</button></div>`;
  const n=noShip(),r=bostaRev();return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${ic('truck')} تتبع بوسطة <span class="chip ok">شغال</span></h3><button class="btn ghost sm" data-a="bostaFlag" data-on="0">إيقاف</button></div>
  ${r.length?`<div class="wl warn" style="margin-top:8px">! ${r.length} أوردر محتاج مراجعة (أكتر من شحنة): ${r.slice(0,6).map(o=>`<a href="#" data-a="order" data-id="${esc(o.id)}">#${esc(o.id)}</a>`).join(' · ')}</div>`:''}
@@ -884,7 +902,7 @@ function usersV(){const team=S.users.filter(u=>!u.deleted&&!u.main&&u.uid!==me.u
  <div class="row"><button class="btn pri" data-a="aiPing" ${ui.busy?'disabled':''}>اختبر المساعد</button>${aiOn()?'<button class="btn" data-a="go" data-p="assistant">جرّب المساعد</button>':''}</div></div>
  <div class="card" style="margin-top:16px;max-width:760px"><h3>${ic('dl')} النسخة الاحتياطية</h3><p class="mute small" style="margin:-4px 0 12px">كل يوم الساعة 3 الفجر بتتاخد نسخة من السيستم كله وتتحفظ في درايف بتاعك، في فولدر "Pureté Team Backups" (آخر 60 نسخة).</p><button class="btn pri" data-a="bkNow" ${ui.busy?'disabled':''}>خد نسخة دلوقتي على درايف</button></div>`}
 
-const PAGES={home:homeV,paste:pasteV,myorders:myordersV,confirm:confirmV,shipping:shippingV,sheet:sheetV,customers:customersV,team:teamV,design:designV,videos:videosV,catalog:catalogV,assistant:assistantV,users:usersV,person:personV,aikb:aikbV,order:orderV,oorders:ownerOrdersV,osettings:ownerSetV,ceo:ownerV};
+const PAGES={home:homeV,paste:pasteV,myorders:myordersV,confirm:confirmV,shipping:shippingV,sheet:sheetV,customers:customersV,team:teamV,design:designV,videos:videosV,catalog:catalogV,assistant:assistantV,users:usersV,person:personV,aikb:aikbV,order:orderV,oorders:ownerOrdersV,osettings:ownerSetV,ceo:ownerV,ship:shipV};
 
 /* ================= الأحداث ================= */
 const now=()=>new Date().toISOString();
@@ -901,6 +919,9 @@ const A={
   try{const[id]=await newIds(1);const rec=saveParsed(o,id);parsed.splice(parsed.indexOf(o),1);save();if(!parsed.length){ui.pt='';render()}else $('#parsed').innerHTML=parsedV();toast('الأوردر اتسجل #'+id+' ✓')}catch(e){el.disabled=false;toast(e.message)}finally{ui.saving=0}},
  saveAll:async el=>{if(ui.saving)return;if(!S.cfg.workDate)return toast('أحمد لسه محددش يوم التسجيل');const ok=parsed.filter(o=>!checks(o).some(w=>w[0]==='bad'));if(!ok.length)return toast('صلّحي الأخطاء الحمرا الأول');ui.saving=1;el.disabled=true;
   try{const ids=await newIds(ok.length),recs=ok.map((o,j)=>saveParsed(o,ids[j]));parsed=parsed.filter(o=>!ok.includes(o));save();if(!parsed.length)ui.pt='';render();toast('اتسجل '+ok.length+' أوردر'+(parsed.length?' · فاضل '+parsed.length+' فيهم أخطاء':''))}catch(e){el.disabled=false;toast(e.message)}finally{ui.saving=0}},
+ bload:async()=>{const B=ui.bs=ui.bs||{};B.loading=1;B.err='';render();try{const r=await fn('bosta-sync',{action:'list',q:B.q||'',page:B.page||1});B.rows=r.rows}catch(e){B.err='مقدرتش أجيب من بوسطة: '+e.message;B.rows=null}B.loading=0;if(page==='ship')render()},
+ bpage:el=>{const B=ui.bs=ui.bs||{};B.page=Math.max(1,(B.page||1)+(+el.dataset.d));B.rows=null;A.bload();scrollTo(0,0)},
+ bclear:()=>{ui.bs={};A.bload()},
  bostaFlag:async el=>{const on=el.dataset.on==='1';if(!on&&!confirm('توقف تتبع بوسطة؟'))return;const f={...(S.cfg.flags||{}),bosta:on};const{error}=await sb.from('docs').upsert({kind:'cfg',id:'flags',data:f});if(error)return toast(error.message);S.cfg.flags=f;render();toast(on?'تتبع بوسطة اشتغل ✓ بيشيك كل نص ساعة':'تتبع بوسطة وقف');if(on)fn('bosta-sync',{}).then(()=>toast('خلص أول فحص لبوسطة ✓')).catch(e=>toast(e.message))},
  bostaChk:async el=>{toast('بيشيك على بوسطة…');try{const r=await fn('bosta-sync',{id:el.dataset.id});const x=(r.results||[])[0];toast(r.skipped?r.skipped:!x?'مفيش حاجة':x.err?x.err:x.match==='one'?'لقيت الشحنة '+x.tn+' · '+x.state:x.match==='many'?'فيه أكتر من شحنة: اختاري الصح':'لسه مش لاقي الشحنة في بوسطة')}catch(e){toast(e.message)}},
  bostaPick:el=>{const o=S.orders.find(x=>String(x.id)===el.dataset.id);if(!o)return;o.bosta={tn:el.dataset.tn};o.log.push({ts:now(),by:me.u,txt:'اختارت شحنة بوسطة '+el.dataset.tn});save();render();setTimeout(()=>fn('bosta-sync',{id:String(o.id)}).catch(()=>{}),2000);toast('اتحفظ ✓ هيتحدث من بوسطة حالًا')},
@@ -962,6 +983,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.d
  if(k==='login'){const u=String(fd.get('u')).trim().toLowerCase(),p=String(fd.get('p'));ui.busy=1;render();sb.auth.signInWithPassword({email:u+'@'+EMAIL_DOMAIN,password:p}).then(({error})=>{ui.busy=0;if(error){render();return toast(/fetch|network/i.test(error.message)?'مفيش نت':'اسم الدخول أو الباسورد غلط')}page='home';boot()})}
  if(k==='ann'){const t=fd.get('t').trim();if(!t)return;S.ann.push({ts:now(),by:me.u,txt:t});save();render();toast('الرسالة وصلت للفريق')}
  if(k==='cq'){ui.cq=fd.get('q').trim();render()}
+ if(k==='bsearch'){ui.bs={q:digits(String(fd.get('q')||'')).trim(),page:1};A.bload();return}
  if(k==='osearch'){const q=digits(String(fd.get('q')||'')).trim();if(!q)return;const ph=q.replace(/\D/g,'');
   if(/^0?1\d{9}$/.test(ph)&&me.role!=='owner'){ui.cq=ph.length===10?'0'+ph:ph;page='customers';render();return scrollTo(0,0)}
   const r=findOrders(q);if(!r.length)return toast('مفيش أوردر بالرقم ده');if(page!=='order')ui.back=page;ui.oid=r[0].id;page='order';render();scrollTo(0,0)}
