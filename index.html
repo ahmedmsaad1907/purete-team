@@ -391,8 +391,8 @@ const OKS=['confirmed','shipped','delivered'];
 
 /* ================= القائمة ================= */
 function navItems(u){const pend=S.orders.filter(o=>o.status==='pending'||o.status==='noanswer').length;const rev=S.design.filter(d=>d.status==='review').length;
- const N={home:[u.role==='admin'?'لوحة التحكم':'النهاردة','home'],paste:['تسجيل أوردر','paste'],myorders:['أوردراتي','list'],confirm:['تأكيد الأوردرات','check',pend],shipping:['الشحن','truck'],sheet:['شيت الأوردرات','sheet'],customers:['العملاء','search'],team:['الفريق والحضور','users'],design:['طلبات التصميم','pen',u.role==='admin'?rev:S.design.filter(d=>d.status==='new').length],videos:['الفيديوهات','video'],catalog:['المنتجات والعروض','box'],assistant:['المساعد الذكي','spark'],users:['الحسابات','lock'],oorders:['الأوردرات','list'],osettings:['إعداداتي','lock'],aikb:['تعليمات المساعد','pen']};
- const G={admin:[['',['home']],['الأوردرات',['confirm','shipping','sheet','customers']],['الفريق',['team','design','videos']],['المعلومات',['catalog','assistant','aikb']],['الإعدادات',['users']]],
+ const N={home:[u.role==='admin'?'لوحة التحكم':'النهاردة','home'],paste:['تسجيل أوردر','paste'],myorders:['أوردراتي','list'],confirm:['تأكيد الأوردرات','check',pend],shipping:['الشحن','truck'],sheet:['شيت الأوردرات','sheet'],customers:['العملاء','search'],team:['الفريق والحضور','users'],design:['طلبات التصميم','pen',u.role==='admin'?rev:S.design.filter(d=>d.status==='new').length],videos:['الفيديوهات','video'],catalog:['المنتجات والعروض','box'],assistant:['المساعد الذكي','spark'],users:['الحسابات','lock'],oorders:['الأوردرات','list'],ceo:['لوحة الإدارة (زي الدكتور)','sheet'],osettings:['إعداداتي','lock'],aikb:['تعليمات المساعد','pen']};
+ const G={admin:[['',['home','ceo']],['الأوردرات',['paste','myorders','confirm','shipping','sheet','customers']],['الفريق',['team','design','videos']],['المعلومات',['catalog','assistant','aikb']],['الإعدادات',['users']]],
   manager:[['',['home']],['الأوردرات',['paste','confirm','shipping','sheet','customers']],['الفريق',['team','design']],['المعلومات',['catalog','assistant']]],
   mod:[['',['home']],['الأوردرات',['paste','myorders',...(canConfirm(u)?['confirm']:[]),'customers']],['المعلومات',['catalog','assistant']]],
   owner:[['',['home']],['المتابعة',['oorders','team','catalog']],['',['osettings']]],
@@ -546,7 +546,7 @@ function orderRow(o,acts){return `<tr><td><a href="#" class="b" data-a="order" d
  <td class="money"><b>${money(o.total)}</b><div class="mute small">${money(o.amount)} + ${money(o.delivery)} شحن</div>${payChip(o)}</td>
  <td>${esc(uname(o.by))}<div class="mute small">${esc(o.src)}</div></td><td>${stchip(o.status)}${sheetOn()&&!o.sheet&&SHEETABLE.includes(o.status)?'<div class="chip warn" style="margin-top:4px">مااتبعتش للشيت</div>':''}</td>${acts?`<td><div class="row" style="gap:6px;flex-wrap:nowrap">${acts(o)}</div></td>`:''}</tr>`}
 // صفحة تفاصيل الأوردر: كل بياناته وتاريخه وأزرار حالته
-function orderActs(o){const conf=canConfirm(me)&&wday()!==NO_CONFIRM_DAY,b=(s,l,c='')=>`<button class="btn ${c} sm" data-a="st" data-id="${o.id}" data-s="${s}">${l}</button>`;
+function orderActs(o){const conf=canConfirm(me)&&(wday()!==NO_CONFIRM_DAY||me.role==='admin'),b=(s,l,c='')=>`<button class="btn ${c} sm" data-a="st" data-id="${o.id}" data-s="${s}">${l}</button>`;
  if(['pending','noanswer'].includes(o.status))return conf?b('confirmed','اتأكد','okb')+b('noanswer','مبتردش')+b('cancelled','إلغاء'):'';
  if(!isMgr(me))return '';
  if(o.status==='confirmed')return b('shipped','اتسلّم للشحن','pri')+b('cancelled','إلغاء');
@@ -672,7 +672,7 @@ function confirmV(){const list=S.orders.filter(o=>o.status==='pending'||o.status
  const banner=thu?`<div class="note" style="margin-bottom:16px;background:var(--warnbg);border-color:#F3DDB0;color:var(--warn)">${ic('info',16)}<span><b>النهارده الخميس: مفيش تأكيد أوردرات</b> علشان مفيش شحن يوم الجمعة. الأوردرات هتفضل هنا لحد بكره.</span></div>`
   :fri&&fromThu?`<div class="note" style="margin-bottom:16px">${ic('info',16)}<span><b>النهارده الجمعة:</b> أكّدي أوردرات الخميس الأول (${fromThu} أوردر)، وبعدين أوردرات النهارده.</span></div>`:'';
  return `<div class="pagehead"><div><h1>تأكيد الأوردرات</h1><p>الأقدم فوق. اتصلي، وبعدين دوسي على النتيجة.${me.confirmAfter&&!fri?' (بتأكدي مع بسملة بعد الساعة 4، والجمعة طول اليوم)':''}</p></div></div>${banner}
- ${tbl(list,thu?null:o=>`${new Date(o.ts).getDay()===NO_CONFIRM_DAY&&dayOf(o.ts)!==today()?'<span class="chip warn">من الخميس</span>':''}${needRev(o)?`${o.pay.thumb?`<a href="#" data-a="order" data-id="${o.id}"><img src="${o.pay.thumb}" alt="سكرين" style="height:42px;border-radius:6px;border:1px solid var(--line)"></a>`:''}<button class="btn okb sm" data-a="payRev" data-ok="1" data-id="${o.id}">💳 التحويل وصل</button><button class="btn sm" data-a="payRev" data-ok="0" data-id="${o.id}">مش موجود</button>`:''}<button class="btn okb sm" data-a="st" data-id="${o.id}" data-s="confirmed">اتأكد</button><button class="btn sm" data-a="st" data-id="${o.id}" data-s="noanswer">مبتردش</button><button class="btn sm" data-a="st" data-id="${o.id}" data-s="cancelled">إلغاء</button>`)}`}
+ ${tbl(list,thu&&me.role!=='admin'?null:o=>`${new Date(o.ts).getDay()===NO_CONFIRM_DAY&&dayOf(o.ts)!==today()?'<span class="chip warn">من الخميس</span>':''}${needRev(o)?`${o.pay.thumb?`<a href="#" data-a="order" data-id="${o.id}"><img src="${o.pay.thumb}" alt="سكرين" style="height:42px;border-radius:6px;border:1px solid var(--line)"></a>`:''}<button class="btn okb sm" data-a="payRev" data-ok="1" data-id="${o.id}">💳 التحويل وصل</button><button class="btn sm" data-a="payRev" data-ok="0" data-id="${o.id}">مش موجود</button>`:''}<button class="btn okb sm" data-a="st" data-id="${o.id}" data-s="confirmed">اتأكد</button><button class="btn sm" data-a="st" data-id="${o.id}" data-s="noanswer">مبتردش</button><button class="btn sm" data-a="st" data-id="${o.id}" data-s="cancelled">إلغاء</button>`)}`}
 function shippingV(){const list=S.orders.filter(o=>['confirmed','shipped'].includes(o.status));
  return `<div class="pagehead"><div><h1>الشحن</h1><p>الأوردرات المؤكدة لحد ما توصل للعميلة</p></div></div>
  ${tbl(list,o=>o.status==='confirmed'?`<button class="btn pri sm" data-a="st" data-id="${o.id}" data-s="shipped">اتسلّم للشحن</button>`:`<button class="btn okb sm" data-a="st" data-id="${o.id}" data-s="delivered">وصل</button><button class="btn sm" data-a="st" data-id="${o.id}" data-s="returned">مرتجع</button>`)}`}
@@ -809,12 +809,13 @@ function aikbV(){const b=ui.kbb||'stem',r=ui.kbr;
 
 function assistantV(){const note=t=>`<div class="note" style="margin-bottom:16px">${ic('info',16)}<span>${t}</span></div>`;
  const aiNote=aiOn()?note(`المساعد شغال بـ Gemini المجاني · استخدمتوا ${aiUsage()} رد النهارده. راجعي الرد قبل ما تبعتيه.`):note('الـAI لسه مش متوصل، فالردود دلوقتي من قوالب بسيطة. أحمد يوصله من صفحة الحسابات.');
- if(me.role==='creator'){const pid=ui.sp||'p1';return `<div class="pagehead"><div><h1>المساعد الذكي</h1><p>اختاري المنتج والمساعد يكتبلك سكريبت فيديو</p></div></div>${aiNote}
+ const modeTabs=me.role==='admin'?`<div class="tabs" style="margin-bottom:14px"><button class="tab ${ui.amode!=='script'?'on':''}" data-a="amode" data-m="reply">ردود العملاء</button><button class="tab ${ui.amode==='script'?'on':''}" data-a="amode" data-m="script">سكريبتات الفيديو</button></div>`:'';
+ if(me.role==='creator'||(me.role==='admin'&&ui.amode==='script')){const pid=ui.sp||'p1';return `<div class="pagehead"><div><h1>المساعد الذكي</h1><p>اختاري المنتج والمساعد يكتبلك سكريبت فيديو</p></div></div>${modeTabs}${aiNote}
  <div class="two"><div class="card"><label>المنتج<select id="sp">${PRODUCTS.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${BRANDS[p.b].n} · ${esc(p.n)}</option>`).join('')}</select></label><button class="btn pri" data-a="script" ${ui.busy?'disabled':''}>${ic('spark',16)} ${ui.busy?'بيكتب…':'اكتبلي سكريبت'}</button></div>
  <div class="card"><h3>السكريبت</h3><div class="out" id="out">${esc(ui.sc||'')}</div>${ui.sc?`<button class="btn sm" style="margin-top:10px" data-a="copy" data-t="${esc(ui.sc)}">${ic('copy',14)} انسخي</button>`:''}</div></div>`}
  const br=me.role==='mod'?activeBrands(me):Object.keys(BRANDS),b=br.includes(ui.ab)?ui.ab:br[0],r=ui.ar;
  if(!br.length)return `<div class="pagehead"><div><h1>المساعد الذكي</h1></div></div>${note('لسه مفيش صفحات متسجلة على حسابك. كلمي أحمد يحددلك الصفحات اللي ماسكاها.')}`;
- return `<div class="pagehead"><div><h1>المساعد الذكي</h1><p>حطي رسالة العميلة، والمساعد يكتبلك الرد بالأسعار والعروض الصح</p></div></div>${aiNote}
+ return `<div class="pagehead"><div><h1>المساعد الذكي</h1><p>حطي رسالة العميلة، والمساعد يكتبلك الرد بالأسعار والعروض الصح</p></div></div>${modeTabs}${aiNote}
  <div class="two"><div class="card"><label>الصفحة<select id="ab">${br.map(k=>`<option value="${k}" ${k===b?'selected':''}>${BRANDS[k].n}</option>`).join('')}</select></label>
  <label>رسالة العميلة<textarea id="am" placeholder="مثلاً: الماسك بكام؟">${esc(ui.am||'')}</textarea></label><button class="btn pri" data-a="ask" ${ui.busy?'disabled':''}>${ic('spark',16)} ${ui.busy?'بيكتب الرد…':'اكتبلي الرد'}</button>
  ${r?`<h3 style="margin-top:20px">الرد المقترح</h3>${r.f?`<div class="wl bad" style="margin-bottom:8px">${esc(r.f)}</div>`:''}<div class="out">${esc(r.t)}</div><button class="btn sm" style="margin-top:10px" data-a="copy" data-t="${esc(r.t)}">${ic('copy',14)} انسخي الرد</button>`:''}</div>
@@ -828,12 +829,12 @@ function designV(){const boss=isMgr(me);
  <div class="kan">${Object.keys(DST).map(s=>{const L=S.design.filter(d=>d.status===s&&(me.role!=='designer'||mine(d)));return `<div class="col"><h4>${DST[s]}<span>${L.length}</span></h4>${L.map(d=>`<div class="tk">${bchip(d.b)} <span class="chip">${d.size}</span><div class="t">${esc(d.title)}</div><div class="small" style="white-space:pre-wrap">${esc(d.text)}</div>
  ${okLink(d.link)?`<a class="btn sm" style="margin-top:8px" href="${esc(d.link)}" target="_blank" rel="noopener">${ic('link',14)} افتح التصميم</a>`:''}
  <div class="mute small" style="margin-top:6px">${esc(uname(d.by))}${d.to?' ← '+esc(uname(d.to)):''} · ${d.due===today()?'<b style="color:var(--warn)">النهارده</b>':dt(d.due)}</div>${d.comments.map(c=>`<div class="small" style="color:var(--bad)">↩ ${esc(c)}</div>`).join('')}
- <div class="acts">${me.role==='designer'&&s==='new'?`<button class="btn pri sm" data-a="dst" data-id="${d.id}" data-s="doing">ابدئي</button>`:''}${me.role==='designer'&&s==='doing'?`<button class="btn pri sm" data-a="dsub" data-id="${d.id}">سلّمي للمراجعة</button>`:''}${boss&&s==='review'?`<button class="btn okb sm" data-a="dst" data-id="${d.id}" data-s="done">موافق</button><button class="btn sm" data-a="dback" data-id="${d.id}">رجّعه بتعديل</button>`:''}</div></div>`).join('')}</div>`}).join('')}</div>`}
+ <div class="acts">${(me.role==='designer'||me.role==='admin')&&s==='new'?`<button class="btn pri sm" data-a="dst" data-id="${d.id}" data-s="doing">ابدئي</button>`:''}${(me.role==='designer'||me.role==='admin')&&s==='doing'?`<button class="btn pri sm" data-a="dsub" data-id="${d.id}">سلّمي للمراجعة</button>`:''}${boss&&s==='review'?`<button class="btn okb sm" data-a="dst" data-id="${d.id}" data-s="done">موافق</button><button class="btn sm" data-a="dback" data-id="${d.id}">رجّعه بتعديل</button>`:''}</div></div>`).join('')}</div>`}).join('')}</div>`}
 function videosV(){const order=Object.keys(VST);
  return `<div class="pagehead"><div><h1>الفيديوهات</h1><p>كل فيديو من السكريبت لحد التسليم</p></div></div>
  ${isMgr(me)?`<details class="card" style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:800">+ فيديو جديد</summary><form data-form="vreq" style="margin-top:14px"><div class="row"><label style="flex:1">المنتج<select name="pid">${PRODUCTS.map(p=>`<option value="${p.id}">${BRANDS[p.b].n} · ${esc(p.n)}</option>`).join('')}</select></label><label style="flex:1">المعاد<input name="due" type="date" value="${today()}"></label></div><label>الفكرة<input name="title" required></label>${whoSel('creator')}<button class="btn pri">ابعت الطلب</button></form></details>`:''}
  <div class="kan">${order.map((s,i)=>{const L=S.videos.filter(v=>v.stage===s&&(me.role!=='creator'||mine(v)));return `<div class="col"><h4>${VST[s]}<span>${L.length}</span></h4>${L.map(v=>`<div class="tk">${bchip(v.b)}<div class="t">${esc(v.title)}</div><div class="mute small">${esc(PRODUCTS.find(p=>p.id===v.pid).n)} · ${v.due===today()?'<b style="color:var(--warn)">النهارده</b>':dt(v.due)}</div>
- <div class="acts">${me.role==='creator'&&i<3?`<button class="btn pri sm" data-a="vnext" data-id="${v.id}">خلصت ← ${VST[order[i+1]]}</button>`:''}${me.role==='creator'&&s==='script'?`<button class="btn sm" data-a="vscript" data-id="${v.id}">${ic('spark',14)} سكريبت</button>`:''}</div></div>`).join('')}</div>`}).join('')}</div>`}
+ <div class="acts">${(me.role==='creator'||me.role==='admin')&&i<3?`<button class="btn pri sm" data-a="vnext" data-id="${v.id}">خلصت ← ${VST[order[i+1]]}</button>`:''}${(me.role==='creator'||me.role==='admin')&&s==='script'?`<button class="btn sm" data-a="vscript" data-id="${v.id}">${ic('spark',14)} سكريبت</button>`:''}</div></div>`).join('')}</div>`}).join('')}</div>`}
 
 /* ---------- الحسابات ---------- */
 function usersV(){const team=S.users.filter(u=>!u.deleted&&!u.main&&u.uid!==me.uid&&(u.role!=='admin'||me.main)),e=ui.eu?U(ui.eu):null,v=e||{role:'mod',brands:[]};
@@ -865,7 +866,7 @@ function usersV(){const team=S.users.filter(u=>!u.deleted&&!u.main&&u.uid!==me.u
  <div class="row"><button class="btn pri" data-a="aiPing" ${ui.busy?'disabled':''}>اختبر المساعد</button>${aiOn()?'<button class="btn" data-a="go" data-p="assistant">جرّب المساعد</button>':''}</div></div>
  <div class="card" style="margin-top:16px;max-width:760px"><h3>${ic('dl')} النسخة الاحتياطية</h3><p class="mute small" style="margin:-4px 0 12px">كل يوم الساعة 3 الفجر بتتاخد نسخة من السيستم كله وتتحفظ في درايف بتاعك، في فولدر "Pureté Team Backups" (آخر 60 نسخة).</p><button class="btn pri" data-a="bkNow" ${ui.busy?'disabled':''}>خد نسخة دلوقتي على درايف</button></div>`}
 
-const PAGES={home:homeV,paste:pasteV,myorders:myordersV,confirm:confirmV,shipping:shippingV,sheet:sheetV,customers:customersV,team:teamV,design:designV,videos:videosV,catalog:catalogV,assistant:assistantV,users:usersV,person:personV,aikb:aikbV,order:orderV,oorders:ownerOrdersV,osettings:ownerSetV};
+const PAGES={home:homeV,paste:pasteV,myorders:myordersV,confirm:confirmV,shipping:shippingV,sheet:sheetV,customers:customersV,team:teamV,design:designV,videos:videosV,catalog:catalogV,assistant:assistantV,users:usersV,person:personV,aikb:aikbV,order:orderV,oorders:ownerOrdersV,osettings:ownerSetV,ceo:ownerV};
 
 /* ================= الأحداث ================= */
 const now=()=>new Date().toISOString();
@@ -925,6 +926,7 @@ const A={
  order:el=>{if(page!=='order')ui.back=page;ui.oid=el.dataset.id;page='order';render();scrollTo(0,0)},
  person:el=>{ui.pu=el.dataset.u;page='person';render();scrollTo(0,0)},
  dp:el=>{ui.dp=el.dataset.p;render()},
+ amode:el=>{ui.amode=el.dataset.m;render()},
  ob:el=>{ui.ob=el.dataset.b;render()},
  os:el=>{ui.os=el.dataset.s;render()},
  opSave:()=>{setOP({period:$('#opPeriod').value,brand:$('#opBrand').value});ui.dp=undefined;ui.ob=undefined;toast('اتحفظ ✓ لوحتك هتفتح كده على طول');render()},
