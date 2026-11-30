@@ -132,6 +132,10 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--sky3);border-col
  .content{padding:18px 14px 50px}
  .fg{grid-template-columns:1fr}.fg .w2,.fg .w4{grid-column:auto}
 }
+.tick{width:26px;height:26px;border-radius:8px;border:2px solid #B9C6D6;background:#fff;color:#fff;font-weight:800;line-height:1;cursor:pointer;flex-shrink:0;padding:0}.tick.on{background:var(--ok);border-color:var(--ok)}.tick:disabled{cursor:default}
+.trow{padding:9px 0;border-bottom:1px solid var(--line2)}.trow:last-of-type{border-bottom:0}
+.crow{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px;padding:14px 16px}.cact{display:flex;flex-direction:column;gap:6px;flex-shrink:0}.btn:disabled{cursor:default}
+@media(max-width:600px){.crow{flex-direction:column}.cact{flex-direction:row;flex-wrap:wrap}.content .g2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -251,12 +255,12 @@ function checks(o){const W=[];
 // كل البيانات على السيرفر: كل تغيير بيتحفظ لوحده (من غير ما يمسح شغل حد تاني) وبيوصل لكل الأجهزة لحظيًا
 const sb=supabase.createClient(window.PCFG.url,window.PCFG.key,{auth:{persistSession:true,autoRefreshToken:true}});
 const EMAIL_DOMAIN='team.purete-eg.com';
-const emptyS=()=>({users:[],orders:[],att:[],design:[],videos:[],notes:{},ann:[],cfg:{workDate:'',flags:{},aiUse:null},kb:{rules:'',brands:{}}});
+const emptyS=()=>({users:[],orders:[],att:[],design:[],videos:[],notes:{},ann:[],tasks:[],cal:[],cfg:{workDate:'',flags:{},aiUse:null},kb:{rules:'',brands:{}}});
 let S=emptyS();
 const SNAP=new Map(); // آخر نسخة متأكدين إنها على السيرفر لكل صف
 const stable=v=>v&&typeof v==='object'?(Array.isArray(v)?'['+v.map(stable).join(',')+']':'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}'):JSON.stringify(v===undefined?null:v);
 function docsOf(){const m=new Map(),put=(kind,id,data)=>m.set(kind+'|'+id,{kind,id:String(id),data});
- S.orders.forEach(o=>put('order',o.id,o));S.att.forEach(a=>put('att',a.u+'|'+a.in,a));S.design.forEach(d=>put('design',d.id,d));S.videos.forEach(v=>put('video',v.id,v));
+ S.orders.forEach(o=>put('order',o.id,o));S.att.forEach(a=>put('att',a.u+'|'+a.in,a));S.design.forEach(d=>put('design',d.id,d));S.videos.forEach(v=>put('video',v.id,v));S.tasks.forEach(t=>put('task',t.id,t));S.cal.forEach(c=>put('cal',c.id,c));
  Object.entries(S.notes).forEach(([ph,l])=>l.forEach(n=>put('note',ph+'|'+n.ts+'|'+n.by,{...n,ph})));S.ann.forEach(a=>put('ann',a.ts+'|'+a.by,a));
  if(me&&me.role==='admin'){put('cfg','main',{workDate:S.cfg.workDate||''});put('kb','main',S.kb)}
  return m}
@@ -266,6 +270,8 @@ function applyDoc(kind,id,d){
  else if(kind==='att'){const i=S.att.findIndex(a=>a.u===d.u&&a.in===d.in);if(i>=0)S.att[i]=d;else S.att.push(d)}
  else if(kind==='design')upsertBy(S.design,'id',d);
  else if(kind==='video')upsertBy(S.videos,'id',d);
+ else if(kind==='task')upsertBy(S.tasks,'id',d);
+ else if(kind==='cal')upsertBy(S.cal,'id',d);
  else if(kind==='note'){const {ph,...n}=d,l=(S.notes[ph]=S.notes[ph]||[]);const i=l.findIndex(x=>x.ts===n.ts&&x.by===n.by);if(i>=0)l[i]=n;else{l.push(n);l.sort((a,b)=>a.ts.localeCompare(b.ts))}}
  else if(kind==='ann'){const i=S.ann.findIndex(a=>a.ts===d.ts&&a.by===d.by);if(i>=0)S.ann[i]=d;else{S.ann.push(d);S.ann.sort((a,b)=>a.ts.localeCompare(b.ts))}}
  else if(kind==='cfg'){if(id==='main')S.cfg.workDate=d.workDate||'';else if(id==='flags')S.cfg.flags=d||{};else if(id==='catalog'){PRODUCTS=d.products||[];OFFERS=d.offers||[];KB=d.kb||{};READY=d.ready||[];AI_RULES=d.airules||'';MOD_EN=d.moden||{}}else if(id==='aiuse')S.cfg.aiUse=d}
@@ -395,12 +401,12 @@ const OKS=['confirmed','shipped','delivered'];
 
 /* ================= القائمة ================= */
 function navItems(u){const pend=S.orders.filter(o=>o.status==='pending'||o.status==='noanswer').length;const rev=S.design.filter(d=>d.status==='review').length;
- const N={home:[u.role==='admin'?'لوحة التحكم':'النهاردة','home'],paste:['تسجيل أوردر','paste'],myorders:['أوردراتي','list'],confirm:['تأكيد الأوردرات','check',pend],shipping:['الشحن','truck'],sheet:['شيت الأوردرات','sheet'],customers:['العملاء','search'],team:['الفريق والحضور','users'],design:['طلبات التصميم','pen',u.role==='admin'?rev:S.design.filter(d=>d.status==='new').length],videos:['الفيديوهات','video'],catalog:['المنتجات والعروض','box'],assistant:['المساعد الذكي','spark'],users:['الحسابات','lock'],oorders:['الأوردرات','list'],ship:['شحنات بوسطة','truck'],ceo:['لوحة الإدارة','sheet'],osettings:['إعداداتي','lock'],aikb:['تعليمات المساعد','pen']};
- const G={admin:[['',['home','ceo']],['الأوردرات',['paste','myorders','confirm','shipping','ship','sheet','customers']],['الفريق',['team','design','videos']],['المعلومات',['catalog','assistant','aikb']],['الإعدادات',['users']]],
-  manager:[['',['home']],['الأوردرات',['paste','confirm','shipping','ship','sheet','customers']],['الفريق',['team','design']],['المعلومات',['catalog','assistant']]],
-  mod:[['',['home']],['الأوردرات',['paste','myorders',...(canConfirm(u)?['confirm']:[]),'ship','customers']],['المعلومات',['catalog','assistant']]],
-  owner:[['',['home']],['المتابعة',['oorders','ship','team','catalog']],['',['osettings']]],
-  designer:[['',['home','design']],['المعلومات',['catalog','assistant']]],creator:[['',['home','videos']],['المعلومات',['catalog','assistant']]]}[u.role];
+ const N={home:[u.role==='admin'?'لوحة التحكم':'النهاردة','home'],paste:['تسجيل أوردر','paste'],myorders:['أوردراتي','list'],confirm:['تأكيد الأوردرات','check',pend],shipping:['الشحن','truck'],sheet:['شيت الأوردرات','sheet'],customers:['العملاء','search'],team:['الفريق والحضور','users'],design:['طلبات التصميم','pen',u.role==='admin'?rev:S.design.filter(d=>d.status==='new').length],videos:['الفيديوهات','video'],catalog:['المنتجات والعروض','box'],assistant:['المساعد الذكي','spark'],users:['الحسابات','lock'],oorders:['الأوردرات','list'],ship:['شحنات بوسطة','truck'],ceo:['لوحة الإدارة','sheet'],osettings:['إعداداتي','lock'],aikb:['تعليمات المساعد','pen'],tasks:['تاسكات النهارده','check',isOwner()?0:tlive().filter(t=>(isMgr(u)||t.to===u.u)&&t.day<=today()&&!tdone(t)).length],cal:['كالندر المحتوى','sheet']};
+ const G={admin:[['',['home','ceo']],['الأوردرات',['paste','myorders','confirm','shipping','ship','sheet','customers']],['الفريق',['tasks','cal','team','design','videos']],['المعلومات',['catalog','assistant','aikb']],['الإعدادات',['users']]],
+  manager:[['',['home']],['الأوردرات',['paste','confirm','shipping','ship','sheet','customers']],['الفريق',['tasks','cal','team','design']],['المعلومات',['catalog','assistant']]],
+  mod:[['',['home','tasks']],['الأوردرات',['paste','myorders',...(canConfirm(u)?['confirm']:[]),'ship','customers']],['المعلومات',['catalog','assistant']]],
+  owner:[['',['home']],['المتابعة',['oorders','ship','team','tasks','cal','catalog']],['',['osettings']]],
+  designer:[['',['home','tasks','cal','design']],['المعلومات',['catalog','assistant']]],creator:[['',['home','tasks','cal','videos']],['المعلومات',['catalog','assistant']]]}[u.role];
  return G.map(([t,ids])=>({t,items:ids.map(id=>({id,l:N[id][0],i:N[id][1],c:N[id][2]}))}))}
 
 /* ================= الهيكل ================= */
@@ -478,8 +484,8 @@ function personV(){const u=U(ui.pu);if(!u||!(isMgr(me)||isOwner()))return '<div 
   return recs.map(a=>`<tr><td>${name}</td><td>${SHIFTS[a.shift].n}</td><td>${tm(a.in)}</td><td>${a.out?tm(a.out):(d===today()?'<span class="chip ok">لسه في الشيفت</span>':'—')}</td><td>${fmtH(hrs(a))}</td><td>${lateMin(a)?`<span class="chip warn">متأخرة ${lateTxt(a)}</span>`:'<span class="chip ok">في المعاد</span>'}</td></tr>`).join('')}).join('');
  let work='';
  if(u.role==='mod'||u.role==='manager')work=tbl(S.orders.filter(o=>o.by===u.u&&inPeriod(dayOf(o.ts),p)).sort((a,b)=>b.ts.localeCompare(a.ts)));
- else if(u.role==='designer')work=`<div class="card">${S.design.filter(d=>ownerOf(d,'designer')===u.u).map(d=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2)"><div>${bchip(d.b)} <b>${esc(d.title)}</b></div><div>${d.status==='done'?`<span class="chip ok">اتوافق ${d.doneAt?dt(d.doneAt):''}</span>`:`<span class="chip">${DST[d.status]}</span>`}</div></div>`).join('')||'<div class="mute">مفيش طلبات</div>'}</div>`;
- else work=`<div class="card">${S.videos.filter(v=>ownerOf(v,'creator')===u.u).map(v=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2)"><div>${bchip(v.b)} <b>${esc(v.title)}</b></div><div>${v.stage==='done'?`<span class="chip ok">اتسلّم ${v.doneAt?dt(v.doneAt):''}</span>`:`<span class="chip">${VST[v.stage]}</span>`}</div></div>`).join('')||'<div class="mute">مفيش فيديوهات</div>'}</div>`;
+ else if(u.role==='designer')work=`<div class="card">${S.design.filter(d=>ownerOf(d,'designer')===u.u).map(d=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2)"><div>${bl(d.b)} <b>${esc(d.title)}</b></div><div>${d.status==='done'?`<span class="chip ok">اتوافق ${d.doneAt?dt(d.doneAt):''}</span>`:`<span class="chip">${DST[d.status]}</span>`}</div></div>`).join('')||'<div class="mute">مفيش طلبات</div>'}</div>`;
+ else work=`<div class="card">${S.videos.filter(v=>ownerOf(v,'creator')===u.u).map(v=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2)"><div>${bl(v.b)} <b>${esc(v.title)}</b></div><div>${v.stage==='done'?`<span class="chip ok">اتسلّم ${v.doneAt?dt(v.doneAt):''}</span>`:`<span class="chip">${VST[v.stage]}</span>`}</div></div>`).join('')||'<div class="mute">مفيش فيديوهات</div>'}</div>`;
  const wk=u.role==='designer'?kpi('pen',s.des,'تصميم اتوافق عليه'):u.role==='creator'?kpi('video',s.vid,'فيديو اتسلّم'):kpi('bag',`${s.orders}<span class="mute" style="font-size:14px"> · ${s.rate==null?'—':s.rate+'%'} تأكيد</span>`,`أوردر · ${money(s.value)} مؤكد`);
  return `<div class="pagehead"><div class="row" style="gap:14px"><div class="av" style="width:52px;height:52px;font-size:22px">${esc(u.name[0])}</div><div><h1>${esc(uname(u.u))}</h1><p>${ROLES[u.role]} · ${u.fixed?SHIFTS[u.fixed].l:'شيفت متغير'}${u.office?' · مكتب':''} ${(u.brands||[]).map(bchip).join(' ')}</p></div></div><div class="grow"></div>
  <div class="row">${todayChip(u)}<button class="btn sm" data-a="uedit" data-u="${u.u}">تعديل الحساب</button><button class="btn sm" data-a="go" data-p="home">رجوع</button></div></div>
@@ -496,8 +502,8 @@ function dashV(){const T=todays(),ok=T.filter(o=>OKS.includes(o.status)),pend=S.
  const here=S.users.filter(u=>staff(u)&&u.active&&onShift(u)).length,all=S.users.filter(u=>staff(u)&&u.active).length,rev=S.design.filter(d=>d.status==='review'),hr=new Date().getHours();
  return `<div class="pagehead"><div><h1>${hr>=5&&hr<15?'صباح الفل':'مساء الفل'} يا ${esc(String(me.greet||me.name||'').split(' ')[0])}</h1><p>كل اللي بيحصل في التيم النهارده في صفحة واحدة</p></div></div>${workDateV()}${webHealthV()}${shopAlertV()}
  <div class="grid g4" style="margin-bottom:16px">${kpi('users',`${here}<span class="mute" style="font-size:15px"> / ${all}</span>`,'في الشيفت دلوقتي')}${kpi('bag',T.length,'أوردرات النهارده')}${kpi('check',pend.length,'مستنية تأكيد')}${kpi('sheet',money(ok.reduce((a,o)=>a+(+o.amount||0),0)),'المبلغ المؤكد من غير الشحن')}</div>
- <div class="two"><div class="stack">${teamPerfV()}${attV()}</div><div class="stack">${bostaDashV()}${payCardV(S.orders.filter(o=>inPeriod(dayOf(o.ts))),'المدفوع أونلاين · '+PERIODS[ui.dp||'today'])}${coverageV()}
- <div class="card"><h3>${ic('pen')} تصميمات مستنية موافقتك</h3>${rev.length?rev.map(d=>`<div class="row" style="justify-content:space-between;margin-bottom:8px"><div>${bchip(d.b)} <b>${esc(d.title)}</b></div><button class="btn sm" data-a="go" data-p="design">افتح</button></div>`).join(''):'<div class="mute">مفيش حاجة مستنياك</div>'}</div>${annV(true)}</div></div>`}
+ <div class="two"><div class="stack">${teamPerfV()}${attV()}</div><div class="stack">${tasksDashV()}${bostaDashV()}${payCardV(S.orders.filter(o=>inPeriod(dayOf(o.ts))),'المدفوع أونلاين · '+PERIODS[ui.dp||'today'])}${coverageV()}
+ <div class="card"><h3>${ic('pen')} تصميمات مستنية موافقتك</h3>${rev.length?rev.map(d=>`<div class="row" style="justify-content:space-between;margin-bottom:8px"><div>${bl(d.b)} <b>${esc(d.title)}</b></div><button class="btn sm" data-a="go" data-p="design">افتح</button></div>`).join(''):'<div class="mute">مفيش حاجة مستنياك</div>'}</div>${annV(true)}</div></div>`}
 
 function homeV(){if(me.role==='admin')return dashV();if(me.role==='owner')return ownerV();const a=curAtt(me),mode=dayMode(me);let body='';
  if(me.role==='manager'){const pend=S.orders.filter(o=>o.status==='pending'||o.status==='noanswer');
@@ -512,10 +518,10 @@ function homeV(){if(me.role==='admin')return dashV();if(me.role==='owner')return
   ${annV(false)}</div><div class="stack"><div class="card"><h3>صفحاتك النهارده</h3><div class="row">${br.map(bchip).join('')}</div>${a&&a.shift==='night'&&me.night?'<p class="mute small" style="margin:8px 0 0">انتي في الشيفت المسائي، فماسكة كمان صفحات الشيفت الصباحي.</p>':''}</div>
   <button class="btn wide big" data-a="go" data-p="assistant">${ic('spark')} اسألي المساعد يكتبلك الرد</button><button class="btn wide" data-a="go" data-p="customers">${ic('search')} دوري على عميلة برقمها</button></div></div>`}
  else if(me.role==='designer'){const my=S.design.filter(d=>d.status!=='done'&&mine(d));
-  body=`<div class="two"><div class="card tblwrap"><div style="padding:18px 20px 6px"><h3>${ic('pen')} طلباتك المفتوحة</h3></div>${my.length?`<table class="tbl">${my.map(d=>`<tr><td>${bchip(d.b)}</td><td><b>${esc(d.title)}</b><div class="mute small">${d.size}</div></td><td>${d.due===today()?'<span class="chip warn">النهارده</span>':dt(d.due)}</td><td><span class="chip">${DST[d.status]}</span></td></tr>`).join('')}</table>`:'<div class="empty">مفيش طلبات</div>'}<div style="padding:14px 20px"><button class="btn pri" data-a="go" data-p="design">افتحي طلبات التصميم</button></div></div><div class="stack">${annV(false)}</div></div>`}
+  body=`<div class="two"><div class="card tblwrap"><div style="padding:18px 20px 6px"><h3>${ic('pen')} طلباتك المفتوحة</h3></div>${my.length?`<table class="tbl">${my.map(d=>`<tr><td>${bl(d.b)}</td><td><b>${esc(d.title)}</b><div class="mute small">${esc(d.size||'')}</div></td><td>${dueT(d.due)}</td><td><span class="chip">${DST[d.status]}</span></td></tr>`).join('')}</table>`:'<div class="empty">مفيش طلبات</div>'}<div style="padding:14px 20px"><button class="btn pri" data-a="go" data-p="design">افتحي طلبات التصميم</button></div></div><div class="stack">${annV(false)}</div></div>`}
  else{const my=S.videos.filter(v=>v.stage!=='done'&&mine(v));
-  body=`<div class="two"><div class="card tblwrap"><div style="padding:18px 20px 6px"><h3>${ic('video')} فيديوهاتك المفتوحة</h3></div>${my.length?`<table class="tbl">${my.map(v=>`<tr><td>${bchip(v.b)}</td><td><b>${esc(v.title)}</b></td><td>${v.due===today()?'<span class="chip warn">النهارده</span>':dt(v.due)}</td><td><span class="chip">${VST[v.stage]}</span></td></tr>`).join('')}</table>`:'<div class="empty">مفيش فيديوهات</div>'}<div style="padding:14px 20px"><button class="btn pri" data-a="go" data-p="videos">افتحي الفيديوهات</button></div></div><div class="stack">${annV(false)}</div></div>`}
- return `<div class="pagehead"><div><h1>النهاردة</h1><p>${new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}${mode?' · '+MODE[mode]:''}</p></div></div>${body}`}
+  body=`<div class="two"><div class="card tblwrap"><div style="padding:18px 20px 6px"><h3>${ic('video')} فيديوهاتك المفتوحة</h3></div>${my.length?`<table class="tbl">${my.map(v=>`<tr><td>${bl(v.b)}</td><td><b>${esc(v.title)}</b></td><td>${dueT(v.due)}</td><td><span class="chip">${VST[v.stage]}</span></td></tr>`).join('')}</table>`:'<div class="empty">مفيش فيديوهات</div>'}<div style="padding:14px 20px"><button class="btn pri" data-a="go" data-p="videos">افتحي الفيديوهات</button></div></div><div class="stack">${annV(false)}</div></div>`}
+ return `<div class="pagehead"><div><h1>النهاردة</h1><p>${new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}${mode?' · '+MODE[mode]:''}</p></div></div>${myTasksV()}${['designer','creator'].includes(me.role)?calHomeV():''}${body}`}
 
 /* ---------- تسجيل أوردر: لصق الرسالة ---------- */
 function pasteV(){return `<div class="pagehead"><div><h1>تسجيل أوردر</h1><p>الصقي رسالة الأوردر زي ما بتبعتيها على الجروب، والسيستم يقراها ويسجلها في الشيت</p></div></div>${workDateV()}
@@ -862,19 +868,17 @@ function assistantV(){const note=t=>`<div class="note" style="margin-bottom:16px
  <div class="card"><h3>ردود جاهزة</h3>${READY.map(([t,x])=>`<div style="padding:10px 0;border-bottom:1px solid var(--line2)"><div class="row" style="justify-content:space-between"><b>${t}</b><button class="btn sm" data-a="copy" data-t="${esc(x)}">${ic('copy',14)}</button></div><div class="mute small" style="white-space:pre-wrap">${esc(x)}</div></div>`).join('')}</div></div>`}
 
 /* ---------- التصميم والفيديو ---------- */
-function designV(){const boss=isMgr(me);
- return `<div class="pagehead"><div><h1>طلبات التصميم</h1><p>${me.role==='designer'?'كل طلب فيه البراند والمقاس والكلام. ارفعي اللينك ودوسي سلّمي.':'اطلب تصميم وتابعه لحد ما توافق عليه'}</p></div></div>
- ${boss?`<details class="card" style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:800">+ طلب تصميم جديد</summary><form data-form="dreq" style="margin-top:14px"><div class="row"><label style="flex:1">البراند<select name="b">${Object.keys(BRANDS).map(k=>`<option value="${k}">${BRANDS[k].n}</option>`).join('')}</select></label><label style="flex:1">المقاس<select name="size"><option>1080x1350</option><option>1080x1920</option><option>1080x1080</option></select></label><label style="flex:1">المعاد<input name="due" type="date" value="${today()}"></label></div>
- <label>اسم الطلب<input name="title" required></label><label>الكلام اللي على التصميم<textarea name="text"></textarea></label>${whoSel('designer')}<button class="btn pri">ابعت الطلب</button></form></details>`:''}
- <div class="kan">${Object.keys(DST).map(s=>{const L=S.design.filter(d=>d.status===s&&(me.role!=='designer'||mine(d)));return `<div class="col"><h4>${DST[s]}<span>${L.length}</span></h4>${L.map(d=>`<div class="tk">${bchip(d.b)} <span class="chip">${d.size}</span><div class="t">${esc(d.title)}</div><div class="small" style="white-space:pre-wrap">${esc(d.text)}</div>
- ${okLink(d.link)?`<a class="btn sm" style="margin-top:8px" href="${esc(d.link)}" target="_blank" rel="noopener">${ic('link',14)} افتح التصميم</a>`:''}
- <div class="mute small" style="margin-top:6px">${esc(uname(d.by))}${d.to?' ← '+esc(uname(d.to)):''} · ${d.due===today()?'<b style="color:var(--warn)">النهارده</b>':dt(d.due)}</div>${d.comments.map(c=>`<div class="small" style="color:var(--bad)">↩ ${esc(c)}</div>`).join('')}
- <div class="acts">${(me.role==='designer'||me.role==='admin')&&s==='new'?`<button class="btn pri sm" data-a="dst" data-id="${d.id}" data-s="doing">ابدئي</button>`:''}${(me.role==='designer'||me.role==='admin')&&s==='doing'?`<button class="btn pri sm" data-a="dsub" data-id="${d.id}">سلّمي للمراجعة</button>`:''}${boss&&s==='review'?`<button class="btn okb sm" data-a="dst" data-id="${d.id}" data-s="done">موافق</button><button class="btn sm" data-a="dback" data-id="${d.id}">رجّعه بتعديل</button>`:''}</div></div>`).join('')}</div>`}).join('')}</div>`}
-function videosV(){const order=Object.keys(VST);
- return `<div class="pagehead"><div><h1>الفيديوهات</h1><p>كل فيديو من السكريبت لحد التسليم</p></div></div>
- ${isMgr(me)?`<details class="card" style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:800">+ فيديو جديد</summary><form data-form="vreq" style="margin-top:14px"><div class="row"><label style="flex:1">المنتج<select name="pid">${PRODUCTS.map(p=>`<option value="${p.id}">${BRANDS[p.b].n} · ${esc(p.n)}</option>`).join('')}</select></label><label style="flex:1">المعاد<input name="due" type="date" value="${today()}"></label></div><label>الفكرة<input name="title" required></label>${whoSel('creator')}<button class="btn pri">ابعت الطلب</button></form></details>`:''}
- <div class="kan">${order.map((s,i)=>{const L=S.videos.filter(v=>v.stage===s&&(me.role!=='creator'||mine(v)));return `<div class="col"><h4>${VST[s]}<span>${L.length}</span></h4>${L.map(v=>`<div class="tk">${bchip(v.b)}<div class="t">${esc(v.title)}</div><div class="mute small">${esc(PRODUCTS.find(p=>p.id===v.pid).n)} · ${v.due===today()?'<b style="color:var(--warn)">النهارده</b>':dt(v.due)}</div>
- <div class="acts">${(me.role==='creator'||me.role==='admin')&&i<3?`<button class="btn pri sm" data-a="vnext" data-id="${v.id}">خلصت ← ${VST[order[i+1]]}</button>`:''}${(me.role==='creator'||me.role==='admin')&&s==='script'?`<button class="btn sm" data-a="vscript" data-id="${v.id}">${ic('spark',14)} سكريبت</button>`:''}</div></div>`).join('')}</div>`}).join('')}</div>`}
+const reqForm=(k,role)=>{const L=S.users.filter(u=>u.role===role&&u.active&&!u.deleted);return `<form data-form="${k}" class="card" style="margin-bottom:16px"><textarea data-keep="${k}" style="min-height:110px" placeholder="اكتب الطلب عادي زي ما بتكتبه في الواتساب…">${keep(k)}</textarea><div class="row" style="margin-top:10px">${L.length>1?`<select name="to" style="width:auto;margin:0">${L.map(u=>`<option value="${u.u}">${esc(uname(u.u))}</option>`).join('')}</select>`:`<input type="hidden" name="to" value="${L[0]?L[0].u:''}">`}<button class="btn pri">ابعت الطلب${L.length===1?' لـ '+esc(uname(L[0].u)):''}</button><span class="mute small">لو كتبت اسم البراند السيستم هيعرفه لوحده</span></div></form>`};
+const reqMeta=x=>`<div class="mute small" style="margin-top:6px">${[x.by?esc(uname(x.by)):'',x.to?'← '+esc(uname(x.to)):'',x.ts?dt(x.ts)+' '+tm(x.ts):''].filter(Boolean).join(' · ')}</div>`;
+const reqTxt=(t,x)=>`<div class="b" style="margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(t)}</div>${x?`<div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x)}</div>`:''}`;
+const reqList=(open,done,row)=>(open.map(row).join('')||'<div class="card empty">مفيش طلبات مفتوحة</div>')+(done.length?`<details class="card" style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">اللي خلص (${done.length})</summary><div style="margin-top:12px">${done.slice().reverse().slice(0,60).map(row).join('')}</div></details>`:'');
+function designV(){const boss=isMgr(me),L=S.design.filter(d=>me.role!=='designer'||mine(d)),act=me.role==='designer'||me.role==='admin';
+ const row=d=>`<div class="card crow"><div style="flex:1;min-width:0"><div class="row" style="gap:6px"><span class="chip ${d.status==='done'?'ok':d.status==='review'?'warn':d.status==='doing'?'info':''}">${DST[d.status]}</span>${bl(d.b)}${d.size?`<span class="chip">${esc(d.size)}</span>`:''}${d.status!=='done'?dueT(d.due):''}</div>${reqTxt(d.title,d.text)}${d.comments.map(c=>`<div class="small" style="color:var(--bad)">↩ ${esc(c)}</div>`).join('')}${reqMeta(d)}</div>
+ <div class="cact">${okLink(d.link)?`<a class="btn sm" href="${esc(d.link)}" target="_blank" rel="noopener">${ic('link',14)} افتح التصميم</a>`:''}${act&&d.status==='new'?`<button class="btn pri sm" data-a="dst" data-id="${d.id}" data-s="doing">ابدئي</button>`:''}${act&&d.status==='doing'?`<button class="btn pri sm" data-a="dsub" data-id="${d.id}">سلّمي للمراجعة</button>`:''}${boss&&d.status==='review'?`<button class="btn okb sm" data-a="dst" data-id="${d.id}" data-s="done">موافق</button><button class="btn sm" data-a="dback" data-id="${d.id}">رجّعه بتعديل</button>`:''}</div></div>`;
+ return `<div class="pagehead"><div><h1>طلبات التصميم</h1><p>${me.role==='designer'?'ابدئي الطلب، ولما تخلصي حطي اللينك وسلّميه':'اكتب الطلب وتابعه لحد ما توافق عليه'}</p></div></div>${boss?reqForm('dreq','designer'):''}${reqList(L.filter(d=>d.status!=='done'),L.filter(d=>d.status==='done'),row)}`}
+function videosV(){const order=Object.keys(VST),L=S.videos.filter(v=>me.role!=='creator'||mine(v)),act=me.role==='creator'||me.role==='admin';
+ const row=v=>{const i=order.indexOf(v.stage),p=PRODUCTS.find(x=>x.id===v.pid);return `<div class="card crow"><div style="flex:1;min-width:0"><div class="row" style="gap:6px"><span class="chip ${i===3?'ok':'info'}">${VST[v.stage]}</span>${bl(v.b)}${p?`<span class="chip">${esc(p.n)}</span>`:''}${i<3?dueT(v.due):''}</div>${reqTxt(v.title,v.text)}${reqMeta(v)}</div><div class="cact">${act&&i<3?`<button class="btn pri sm" data-a="vnext" data-id="${v.id}">خلصت ← ${VST[order[i+1]]}</button>`:''}${act&&v.stage==='script'&&p?`<button class="btn sm" data-a="vscript" data-id="${v.id}">${ic('spark',14)} سكريبت</button>`:''}</div></div>`};
+ return `<div class="pagehead"><div><h1>الفيديوهات</h1><p>كل فيديو من السكريبت لحد التسليم</p></div></div>${isMgr(me)?reqForm('vreq','creator'):''}${reqList(L.filter(v=>v.stage!=='done'),L.filter(v=>v.stage==='done'),row)}`}
 
 /* ---------- الحسابات ---------- */
 function usersV(){const team=S.users.filter(u=>!u.deleted&&!u.main&&u.uid!==me.uid&&(u.role!=='admin'||me.main)),e=ui.eu?U(ui.eu):null,v=e||{role:'mod',brands:[]};
@@ -963,7 +967,7 @@ const A={
  dsub:el=>{const l=prompt('حطي لينك التصميم (درايف مثلاً):','');if(l===null)return;if(!okLink(l))return toast('اللينك مش صح: لازم يبدأ بـ https://');const d=S.design.find(x=>x.id==el.dataset.id);d.link=l.trim();d.status='review';save();render();toast('اتبعت للإدارة تراجعه')},
  dback:el=>{const c=prompt('التعديل المطلوب؟');if(!c)return;const d=S.design.find(x=>x.id==el.dataset.id);d.comments.push(c);d.status='doing';save();render()},
  vnext:el=>{const v=S.videos.find(x=>x.id==el.dataset.id),o=Object.keys(VST);v.stage=o[o.indexOf(v.stage)+1];if(v.stage==='done')v.doneAt=now();save();render()},
- vscript:el=>{const v=S.videos.find(x=>x.id==el.dataset.id);ui.sp=v.pid;ui.sc='';page='assistant';render();A.script()},
+ vscript:el=>{const v=S.videos.find(x=>x.id==el.dataset.id);ui.sp=v.pid;ui.sc='';page='assistant';render();if(v.pid)A.script()},
  utog:async el=>{const u=U(el.dataset.u),lock=u.active;if(lock&&!confirm('تقفل حساب '+uname(u.u)+'؟ هتخرج من السيستم فورًا'))return;try{await fn('admin-users',{action:lock?'lock':'unlock',u:u.u});toast(lock?'حساب '+u.name+' اتقفل':u.name+' تقدر تدخل تاني')}catch(e){toast(e.message)}},
  uedit:el=>{ui.eu=el.dataset.u;page='users';render();const f=$('#uform');f&&f.scrollIntoView({behavior:'smooth'})},
  unew:()=>{ui.eu=null;render();const f=$('#uform');f&&f.scrollIntoView({behavior:'smooth'})},
@@ -992,8 +996,8 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.d
   if(/^0?1\d{9}$/.test(ph)&&me.role!=='owner'){ui.cq=ph.length===10?'0'+ph:ph;page='customers';render();return scrollTo(0,0)}
   const r=findOrders(q);if(!r.length)return toast('مفيش أوردر بالرقم ده');if(page!=='order')ui.back=page;ui.oid=r[0].id;page='order';render();scrollTo(0,0)}
  if(k==='cnote'){const t=fd.get('t').trim();if(!t)return;(S.notes[f.dataset.ph]=S.notes[f.dataset.ph]||[]).push({ts:now(),by:me.u,txt:t});save();render()}
- if(k==='dreq'){S.design.push({id:Date.now(),b:fd.get('b'),title:fd.get('title'),size:fd.get('size'),text:fd.get('text'),due:fd.get('due'),status:'new',by:me.u,to:fd.get('to')||undefined,link:'',comments:[]});save();render();toast('الطلب وصل لـ '+uname(fd.get('to')))}
- if(k==='vreq'){const p=PRODUCTS.find(x=>x.id===fd.get('pid'));S.videos.push({id:Date.now(),b:p.b,pid:p.id,title:fd.get('title'),stage:'script',due:fd.get('due'),to:fd.get('to')||undefined});save();render();toast('الفيديو وصل لـ '+uname(fd.get('to')))}
+ if(k==='dreq'){const t=String((ui.k||{})[k]||'').trim();if(!t)return toast('اكتب الطلب الأول');if(!fd.get('to'))return toast('مفيش حساب شغال يستلم الطلب');const i=t.indexOf('\n'),title=(i<0?t:t.slice(0,i)).trim(),text=i<0?'':t.slice(i+1).trim();setKeep(k,'');S.design.push({id:Date.now(),b:brandIn(t),title,size:'',text,due:'',ts:now(),status:'new',by:me.u,to:fd.get('to'),link:'',comments:[]});save();render();toast('الطلب وصل لـ '+uname(fd.get('to')))}
+ if(k==='vreq'){const t=String((ui.k||{})[k]||'').trim();if(!t)return toast('اكتب الطلب الأول');if(!fd.get('to'))return toast('مفيش حساب شغال يستلم الطلب');const i=t.indexOf('\n'),title=(i<0?t:t.slice(0,i)).trim(),text=i<0?'':t.slice(i+1).trim();setKeep(k,'');S.videos.push({id:Date.now(),b:brandIn(t),title,text,stage:'script',due:'',ts:now(),by:me.u,to:fd.get('to')});save();render();toast('الفيديو وصل لـ '+uname(fd.get('to')))}
  if(k==='newuser'){const u=fd.get('u').trim().toLowerCase(),role=fd.get('role');
   const data={name:fd.get('name').trim(),brands:fd.getAll('b'),night:fd.getAll('nb'),code:String(fd.get('code')||'').toUpperCase(),title:String(fd.get('title')||'').trim(),greet:String(fd.get('greet')||'').trim(),fixed:fd.get('fixed')||null,office:!!fd.get('office')};
   if(role==='mod'&&!data.brands.length)return toast('اختار صفحة واحدة على الأقل للمودريتور');
@@ -1011,6 +1015,132 @@ function onField(e){const t=e.target;
 document.addEventListener('input',onField);document.addEventListener('change',onField);
 setInterval(()=>{const c=$('#clock');if(c)c.textContent=new Date().toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'})},20000);
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&me){me=null;render()}});
+/* ---------- التاسكات ---------- */
+let idn=0;const nid=()=>Date.now()+'-'+(idn++)+'-'+Math.random().toString(36).slice(2,6);
+const keep=k=>esc((ui.k||{})[k]??'');
+const setKeep=(k,v)=>{(ui.k=ui.k||{})[k]=v};
+const nowAfter=x=>{const n=new Date(),o=x?new Date(x):0;return (n>o?n:new Date(+o+1)).toISOString()}; // ساعة الجهاز لو متأخرة ماتضيعش آخر تعديل
+const bl=b=>BRANDS[b]?bchip(b):'';
+const dueT=d=>!d?'':d===today()?'<span class="chip warn">النهارده</span>':d<today()?`<span class="chip bad">متأخر · ${dt(d+'T12:00')}</span>`:`<span class="chip">${dt(d+'T12:00')}</span>`;
+const tlive=()=>S.tasks.filter(t=>!t.del);
+const tdone=t=>!!(t.done&&t.done.on);
+const tOf=(u,d)=>tlive().filter(t=>t.to===u&&(t.day===d||(d===today()&&t.day<d&&(!tdone(t)||dayOf(t.done.ts)===d)))).sort((a,b)=>tdone(a)-tdone(b)||a.day.localeCompare(b.day)||String(a.id).localeCompare(String(b.id)));
+const brandIn=t=>{const n=' '+norm(t).replace(/[^\p{L}\p{N}&]+/gu,' ')+' ';for(const[id,b]of Object.entries(BRANDS))if(b.k.some(k=>['','ال','ل','ب','و','لل','بال'].some(x=>n.includes(' '+x+norm(k)+' '))))return id;return ''};
+function taskRow(t,d){const own=t.to===me.u||isMgr(me),dn=tdone(t);
+ return `<div class="row trow" style="flex-wrap:nowrap;align-items:flex-start"><button class="tick ${dn?'on':''}" ${own?`data-a="ttick" data-id="${esc(t.id)}"`:'disabled'} aria-label="تم">${dn?'✓':''}</button><div style="flex:1;min-width:0"><div style="white-space:pre-wrap;overflow-wrap:anywhere;${dn?'text-decoration:line-through;color:var(--mute)':'font-weight:700'}">${esc(t.txt)}</div><div class="mute small">${dn?`خلص ${dt(t.done.ts)} ${tm(t.done.ts)}${t.done.by!==t.to?' · علّمها '+esc(uname(t.done.by)):''}`:t.day<today()?`<span class="chip bad">متأخر من ${dt(t.day+'T12:00')}</span>`:t.day>today()?dt(t.day+'T12:00'):''}</div></div>${isMgr(me)?`<button class="btn sm ghost" data-a="tedit" data-id="${esc(t.id)}">تعديل</button><button class="btn sm ghost" data-a="tdel" data-id="${esc(t.id)}">شيل</button>`:''}</div>`}
+function myTasksV(){const L=tOf(me.u,today());if(!L.length&&!isMgr(me)&&me.role!=='designer'&&me.role!=='creator')return '';const n=L.filter(tdone).length;
+ return `<div class="card" style="margin-bottom:16px"><h3>${ic('check')} تاسكاتك النهارده ${L.length?`<span class="chip ${n===L.length?'ok':''}">${n} / ${L.length}</span>`:''}</h3>${L.map(t=>taskRow(t)).join('')||'<div class="mute">مفيش تاسكات عليكي النهارده</div>'}</div>`}
+const tPeople=()=>S.users.filter(u=>u.active&&!u.deleted&&(staff(u)||(me.role==='admin'&&u.role==='admin')));
+function tasksDashV(){const R=tPeople().map(u=>[u,tOf(u.u,today())]).filter(r=>r[1].length);return `<div class="card"><h3>${ic('check')} تاسكات النهارده</h3>${R.length?barsV(R.map(([u,L])=>[esc(uname(u.u)),L.filter(tdone).length,` / ${L.length}`]),Math.max(...R.map(r=>r[1].length))):'<div class="mute">لسه مفيش تاسكات</div>'}<button class="btn sm" style="margin-top:8px" data-a="go" data-p="tasks">افتح التاسكات</button></div>`}
+function tasksV(){const boss=isMgr(me),all=boss||isOwner(),d=all?(ui.td||today()):today(),head=`<div class="pagehead"><div><h1>تاسكات ${d===today()?'النهارده':dt(d+'T12:00')}</h1><p>${boss?'كل سطر بيتحفظ تاسك لوحده، واللي ماخلصش بيفضل ظاهر لحد ما يخلص':isOwner()?'شغل الفريق ومين خلص إيه':'دوسي على المربع أول ما تخلصي'}</p></div>${all?`<div class="grow"></div><input type="date" id="td" value="${d}" style="width:170px">`:''}</div>`;
+ if(!all){const nx=tlive().filter(t=>t.to===me.u&&t.day>d&&!tdone(t)).sort((a,b)=>a.day.localeCompare(b.day));return head+myTasksV().replace('<div class="card"','<div class="card" ')+(tOf(me.u,d).length?'':me.role==='mod'?'<div class="card empty">مفيش تاسكات عليكي النهارده</div>':'')+(nx.length?`<div class="card"><h3>اللي جاي</h3>${nx.map(t=>taskRow(t)).join('')}</div>`:'')}
+ const P=tPeople(),sel=ui.tp&&P.find(u=>u.u===ui.tp)?ui.tp:'';
+ return head+(boss?`<form data-form="tnew" class="card" style="margin-bottom:16px"><h3>لمين؟</h3><div class="tabs" style="margin-bottom:12px">${P.map(u=>`<button type="button" class="tab ${sel===u.u?'on':''}" data-a="tp" data-u="${u.u}">${esc(uname(u.u))}</button>`).join('')}</div><textarea data-keep="tt" placeholder="اكتب التاسكات عادي، كل تاسك في سطر" style="min-height:110px">${keep('tt')}</textarea><div class="row" style="margin-top:10px"><button class="btn pri">حط التاسكات ليوم ${d===today()?'النهارده':dt(d+'T12:00')}</button></div></form>`:'')
+ +`<div class="grid g2">${P.map(u=>{const L=tOf(u.u,d),n=L.filter(tdone).length;return `<div class="card"><h3>${esc(uname(u.u))} ${L.length?`<span class="chip ${n===L.length?'ok':''}">${n} / ${L.length}</span>`:''}</h3>${L.map(t=>taskRow(t)).join('')||'<div class="mute small">مفيش تاسكات</div>'}</div>`}).join('')}</div>`}
+
+/* ---------- كالندر المحتوى ---------- */
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12,'يناير':1,'فبراير':2,'مارس':3,'ابريل':4,'مايو':5,'يونيو':6,'يوليو':7,'اغسطس':8,'سبتمبر':9,'اكتوبر':10,'نوفمبر':11,'ديسمبر':12};
+// بيقرا التاريخ من أول النص: {a,b,y} أرقام لسه مااتحددش مين اليوم، أو {d,m,y}
+function dateHead(s){let t=digits(s).replace(/[‎‏]/g,'');const pre=t.match(/^[\s•\-–—*#:]*(?:(?:يوم\s+)?(?:السبت|ال[أا]حد|ال[إا]ثنين|ال[إا]تنين|الثلاثاء|التلات|ال[أا]ربعاء|ال[أا]ربع|الخميس|الجمعة|الجمعه|(?:sat|sun|mon|tue|wed|thu|fri)[a-z]*)[\s،,:\-–|]*)?/i)[0].length;
+ const r=t.slice(pre);let m;const ok=(o,n)=>({...o,len:pre+n});
+ if(m=r.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?!\d)/))return ok({d:+m[3],m:+m[2],y:+m[1]},m[0].length);
+ if(m=r.match(/^(\d{1,2})\s*[-\/.]\s*(\d{1,2})(?:\s*[-\/.]\s*(\d{4}|\d{2})(?!\d))?(?![\d%])/))return (!m[3]&&!m[0].includes('/')&&m[0].trim()!==r.trim())||(+m[1]>31||+m[2]>31||!+m[1]||!+m[2]||(+m[1]>12&&+m[2]>12))?null:ok({a:+m[1],b:+m[2],y:m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):0},m[0].length);
+ const mk=w=>MON[norm(w)]||MON[norm(w).slice(0,3)];
+ if((m=r.match(/^(\d{1,2})\s*[-\s\/]?\s*([A-Za-z]{3,9}|[ء-ي]{4,7})\.?(?:[\s,\-]*(\d{4}))?/))&&mk(m[2])&&+m[1]>0&&+m[1]<=31)return ok({d:+m[1],m:mk(m[2]),y:+m[3]||0},m[0].length);
+ if((m=r.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?!\d)(?:[\s,]*(\d{4}))?/))&&mk(m[1])&&+m[2]>0&&+m[2]<=31)return ok({d:+m[2],m:mk(m[1]),y:+m[3]||0},m[0].length);
+ return null}
+function ymdOf(h,mdy){let d=h.d,m=h.m,y=h.y;if(h.a){d=mdy?h.b:h.a;m=mdy?h.a:h.b;if(m>12)[d,m]=[m,d]}
+ if(!y){y=new Date().getFullYear();const x=new Date(y,m-1,d);if(Date.now()-x>180*864e5)y++;else if(x-Date.now()>180*864e5)y--}
+ const x=new Date(y,m-1,d);return x.getMonth()===m-1&&x.getDate()===d?ymd(x):''}
+function tsvRows(t){const R=[];let r=[],c='',q=false;t=t.replace(/\r\n?/g,'\n');for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"'&&c===''&&(i===0||/[\t\n]/.test(t[i-1]))&&/"(?=[\t\n]|$)/.test(t.slice(i+1)))q=true;else if(ch==='\t'){r.push(c);c=''}else if(ch==='\n'){r.push(c);R.push(r);r=[];c=''}else c+=ch}
+ r.push(c);R.push(r);return R.map(x=>x.map(v=>v.trim())).filter(x=>x.some(Boolean))}
+// لصق من Word أو الشيت: بناخد الجدول نفسه علشان الخلية اللي فيها كذا سطر ماتتقطعش
+function htmlTsv(h){const doc=new DOMParser().parseFromString(h,'text/html');const R=[];const txt=n=>{n.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));const ps=[...n.querySelectorAll('p,div,li')].filter(p=>!p.querySelector('p,div,li'));const v=ps.length>1?ps.map(p=>p.textContent.replace(/\s*\n\s*/g,' ').trim()).join('\n'):n.textContent;return v.replace(/ /g,' ').replace(/[ \t]+/g,' ').trim()};
+ doc.querySelectorAll('table').forEach(tb=>{if(tb.parentElement.closest('table'))return;const G=[];[...tb.rows].forEach((tr,i)=>{G[i]=G[i]||[];let c=0;[...tr.cells].forEach(td=>{while(G[i][c]!==undefined)c++;const v=txt(td),rs=Math.min(td.rowSpan||1,tb.rows.length-i),cs=Math.min(td.colSpan||1,50);for(let y=0;y<rs;y++)for(let x=0;x<cs;x++){(G[i+y]=G[i+y]||[])[c+x]=x?'':v}c+=cs})});G.forEach(r=>R.push(Array.from(r,v=>v||'')))});
+ if(!R.length)return '';return R.map(r=>r.map(v=>/["\n\t]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join('\t')).join('\n')}
+const H_DATE=/تاريخ|^date|^اليوم$|^يوم$|^day$|معاد|موعد/i,H_ANY=/تاريخ|date|اليوم|day|فكر|idea|بوست|post|منتج|product|هدف|goal|objective|format|نوع|type|cta|copy|caption|كابشن|visual|بريف|brief|platform|topic|title|عنوان|نص|محتو|content/i,H_FMT=/format|نوع|type|شكل|صيغ/i,H_TTL=[/فكر|idea|concept|topic/i,/عنوان|title|headline/i,/بوست|post|محتو|content/i];
+const isVid=s=>/reel|video|ugc|ريل|فيديو|فديو|tiktok/i.test(s);
+function parseCal(text,swap){text=String(text||'');const items=[],skip=[];let heads=[],amb=false;
+ const pick=()=>{const un=heads.filter(h=>h.a);if(un.some(h=>h.b>12)&&!un.some(h=>h.a>12))return true;if(un.some(h=>h.a>12))return false;if(!un.length)return false;amb=true;const sp=x=>{const l=un.map(h=>ymdOf(h,x)).filter(Boolean).sort();return new Date(l[l.length-1])-new Date(l[0])};return sp(true)<sp(false)};
+ if(/\t/.test(text)){const R=tsvRows(text),W=Math.max(...R.map(r=>r.length));let hi=R.slice(0,6).findIndex(r=>r.filter(v=>v&&v.length<30&&H_ANY.test(norm(v))).length>=2);
+  const H=hi>=0?R[hi]:[],B=R.slice(hi+1);const sc=[...Array(W)].map((_,c)=>B.filter(r=>r[c]&&dateHead(r[c])).length*10+(H_DATE.test(norm(H[c]||''))?1:0));
+  let dc=sc.indexOf(Math.max(...sc));if(sc[dc]<10)dc=-1;
+  let tc=-1;for(const re of H_TTL){tc=H.findIndex((h,c)=>c!==dc&&re.test(norm(h)));if(tc>=0)break}if(tc<0)tc=[...Array(W).keys()].find(c=>c!==dc&&B.some(r=>r[c]));
+  const fc=H.findIndex((h,c)=>c!==dc&&H_FMT.test(norm(h)));heads=B.map(r=>dc>=0&&r[dc]?dateHead(r[dc]):null).filter(Boolean);const mdy=swap?!pick():pick();let last='';
+  B.forEach(r=>{if(H.length&&r.join('|')===H.join('|'))return;const h=dc>=0&&r[dc]?dateHead(r[dc]):null,rest=r.filter((v,c)=>v&&c!==dc);if(h)last=ymdOf(h,mdy)||last;
+   if(!rest.length){if(!h&&r.some(Boolean))skip.push(r.find(Boolean));return}if(!h&&W>2&&rest.length===1&&!(tc>=0&&r[tc]&&dc>=0&&!r[dc]&&H.length)){skip.push(rest[0]);return}
+   const cols=[];r.forEach((v,c)=>{if(v&&(c!==dc||!h))cols.push([H[c]||'',v])});const title=(tc>=0&&r[tc])||rest[0];const ft=fc>=0?r[fc]:H.join(' ')+' '+r.filter(v=>v&&v.length<25).join(' ');
+   items.push({date:last,title,cols:cols.filter(x=>x[1]!==title),type:isVid(ft)?'video':'design'})})}
+ else{const L=text.replace(/\r/g,'').split('\n').map(l=>l.trim());const dh=L.map(l=>l?dateHead(l):null);heads=dh.filter(Boolean);const mdy=swap?!pick():pick();
+  if(heads.length){let cur=null;L.forEach((l,i)=>{if(dh[i]){cur={date:ymdOf(dh[i],mdy),ls:[]};items.push(cur);const rest=digits(l).slice(dh[i].len).length?l.slice(dh[i].len).replace(/^[\s:،,\-–—|)]+/,''):'';if(rest)cur.ls.push(rest)}else if(l){if(cur)cur.ls.push(l);else skip.push(l)}})}
+  else text.replace(/\r/g,'').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).forEach((x,_,a)=>(a.length===1?x.split('\n'):[x]).filter(y=>y.trim()).forEach(y=>items.push({date:'',ls:y.split('\n')})));
+  items.forEach(x=>{x.title=x.ls[0]||'';x.cols=x.ls.length>1?[['',x.ls.slice(1).join('\n')]]:[];x.type=isVid(x.ls.slice(0,3).join(' '))?'video':'design';delete x.ls});
+ }
+ return{items:items.filter(x=>x.title),skip,amb:amb&&heads.length>0}}
+const calLive=b=>S.cal.filter(x=>!x.del&&(!b||x.b===b));
+const calSort=L=>L.sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.ord||0)-(b.ord||0));
+const on=x=>!!(x&&x.on);
+const calOpen=x=>x.type==='video'?!on(x.cn):!(on(x.dn)&&on(x.cn));
+const body=x=>stable([x.title,x.cols,x.type]);
+// مقارنة اللزق بالمحفوظ: نفس السطر بيفضل بالصح بتاعه
+function calDiff(b,P){const old=calSort(calLive(b).slice()),used=new Set(),res=P.items.map(p=>({p}));const ds=P.items.map(p=>p.date).filter(Boolean).sort(),lo=ds[0]||'',hi=ds[ds.length-1]||'';const free=()=>old.filter(x=>!used.has(x.id)),take=(r,x)=>{r.o=x;used.add(x.id)},nt=x=>norm(x.title);
+ const pass=f=>res.forEach(r=>{if(r.o)return;const c=free().filter(x=>f(r.p,x));if(c.length)take(r,c[0])});
+ pass((p,x)=>p.date===x.date&&body(p)===body(x));pass((p,x)=>p.date===x.date&&nt(p)===nt(x));pass((p,x)=>nt(p)===nt(x)&&(!x.date||(x.date>=lo&&x.date<=hi)));
+ res.forEach(r=>{if(r.o)return;const a=res.filter(z=>!z.o&&z.p.date===r.p.date),c=free().filter(x=>x.date===r.p.date);if(a.length===1&&c.length===1&&r.p.date&&c[0].type===r.p.type)take(r,c[0])});
+ res.forEach(r=>{r.s=!r.o?'new':r.o.date===r.p.date&&body(r.o)===body(r.p)?'same':'edit'});
+ return{res,gone:free().filter(x=>x.date&&x.date>=lo&&x.date<=hi)}}
+const fullD=d=>d?new Date(d+'T12:00').toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'}):'من غير تاريخ';
+const colsV=x=>x.cols.map(([k,v])=>`<div class="small" style="white-space:pre-wrap;overflow-wrap:anywhere">${k?`<span class="mute">${esc(k)}:</span> `:''}${esc(v)}</div>`).join('');
+const canTick=(x,f)=>isMgr(me)||(f==='dn'&&me.role==='designer')||(f==='cn'&&me.role==='creator');
+const tickV=(x,f,l)=>{const o=on(x[f]);return `<button class="btn sm ${o?'okb':''}" ${canTick(x,f)?`data-a="ctick" data-id="${esc(x.id)}" data-f="${f}"`:'disabled'}>${o?'✓':'☐'} ${l}</button>`};
+const tickBy=x=>['dn','cn'].filter(f=>on(x[f])&&(f==='cn'||x.type!=='video')).map(f=>`${f==='dn'?'الديزاين':x.type==='video'?'الفيديو':'المحتوى'} خلص ${dt(x[f].ts)} ${tm(x[f].ts)} · ${esc(uname(x[f].by))}`).join('<br>');
+const chgd=x=>x.ets&&['dn','cn'].some(f=>on(x[f])&&x.ets>x[f].ts);
+const calTicks=x=>`${x.type==='video'?'':tickV(x,'dn','الديزاين')}${tickV(x,'cn',x.type==='video'?'الفيديو':'المحتوى')}`;
+function calRow(x,br){if(ui.ce===x.id&&isMgr(me))return calEditV(x);return `<div class="card crow" style="${calOpen(x)?'':'opacity:.72'}"><div style="flex:1;min-width:0"><div class="row" style="gap:6px">${br?bchip(x.b):''}<span class="chip ${x.type==='video'?'info':'sky'}">${x.type==='video'?'فيديو':'ديزاين'}</span>${calOpen(x)&&x.date?dueT(x.date):''}${chgd(x)?'<span class="chip warn">اتعدل بعد ما خلص</span>':''}</div><div class="b" style="margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.title)}</div>${colsV(x)}${x.note?`<div class="note small" style="margin-top:6px;white-space:pre-wrap">${esc(x.note)}</div>`:''}<div class="mute small">${tickBy(x)}</div></div><div class="cact">${calTicks(x)}${isMgr(me)?`<button class="btn sm ghost" data-a="cedit" data-id="${esc(x.id)}">تعديل</button>`:''}</div></div>`}
+function calEditV(x){return `<form data-form="cedit" class="card crow" style="display:block;border-color:var(--sky)"><div class="row"><label style="flex:1">التاريخ<input type="date" data-keep="e_d" value="${keep('e_d')}"></label><label style="flex:1">النوع<select data-keep="e_y"><option value="design" ${ui.k.e_y==='design'?'selected':''}>ديزاين</option><option value="video" ${ui.k.e_y==='video'?'selected':''}>فيديو</option></select></label></div><label>الفكرة<textarea data-keep="e_t" style="min-height:50px">${keep('e_t')}</textarea></label>${x.cols.map(([k],i)=>`<label>${esc(k||'التفاصيل')}<textarea data-keep="e_${i}" style="min-height:44px">${keep('e_'+i)}</textarea></label>`).join('')}<label>ملاحظة<textarea data-keep="e_n" style="min-height:44px">${keep('e_n')}</textarea></label><div class="row"><button class="btn pri">احفظ</button><button type="button" class="btn" data-a="cecan">إلغاء</button><div class="grow"></div><button type="button" class="btn ghost" data-a="cdel" data-id="${esc(x.id)}">شيل السطر</button></div></form>`}
+function calPrevV(b){const P=ui.calp,D=calDiff(b,P),n=s=>D.res.filter(r=>r.s===s).length,nod=P.items.filter(x=>!x.date).length,L={new:['جديد','ok'],edit:['هيتعدل','warn'],same:['زي ما هو','']};
+ return `<div class="card" style="margin-bottom:16px;border-color:var(--sky)"><h3>راجع قبل الحفظ · ${BRANDS[b].n}</h3><div class="row" style="margin-bottom:10px"><span class="chip ok">${n('new')} جديد</span><span class="chip warn">${n('edit')} هيتعدل</span><span class="chip">${n('same')} زي ما هو</span>${nod?`<span class="chip bad">${nod} من غير تاريخ</span>`:''}</div>
+ ${P.amb?`<div class="note" style="margin-bottom:10px">${ic('info',16)}<span>التواريخ ممكن تتقري بطريقتين، بص على الأيام تحت. <button type="button" class="btn sm" data-a="cswap">اقلب اليوم والشهر</button></span></div>`:''}
+ ${P.skip.length?`<div class="note small" style="margin-bottom:10px">اتساب: ${P.skip.slice(0,6).map(s=>esc(s.slice(0,40))).join(' · ')}${P.skip.length>6?` و${P.skip.length-6} كمان`:''}</div>`:''}
+ <div style="max-height:420px;overflow:auto"><table class="tbl">${D.res.map(r=>`<tr><td style="white-space:nowrap">${fullD(r.p.date)}${r.o&&r.o.date!==r.p.date?`<div class="mute small">كان ${fullD(r.o.date)}</div>`:''}</td><td><b>${esc(r.p.title)}</b>${r.s==='edit'&&r.o.title!==r.p.title?`<div class="mute small">كان: ${esc(r.o.title)}</div>`:''}${colsV(r.p)}</td><td>${r.p.type==='video'?'فيديو':'ديزاين'}</td><td><span class="chip ${L[r.s][1]}">${L[r.s][0]}</span></td></tr>`).join('')}</table></div>
+ ${D.gone.length?`<label style="margin-top:12px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="cgone" style="width:auto;margin:0"> شيل القديم اللي مش موجود في اللزق (${D.gone.filter(x=>!on(x.dn)&&!on(x.cn)).length} سطر، واللي عليه صح مش بيتشال)</label>`:''}
+ <div class="row" style="margin-top:12px"><button class="btn pri" data-a="csave">احفظ الكالندر</button><button class="btn" data-a="cpcan">إلغاء</button></div></div>`}
+function calV(){const b=BRANDS[ui.calb]?ui.calb:Object.keys(BRANDS)[0],all=calSort(calLive(b).slice()),ms=[...new Set(all.map(x=>(x.date||'').slice(0,7)))],cm=today().slice(0,7),m=ui.calm!==undefined&&(ui.calm==='*'||ms.includes(ui.calm))?ui.calm:ms.includes(cm)?cm:(ms.find(x=>x>cm)??'*');
+ const M=all.filter(x=>m==='*'||(x.date||'').slice(0,7)===m),L=M.filter(x=>!ui.calo||calOpen(x)),ds=M.filter(x=>x.type!=='video'),vs=M.filter(x=>x.type==='video'),pct=(n,t)=>t?Math.round(n/t*100)+'%':'—',dd=ds.filter(x=>on(x.dn)).length,cd=ds.filter(x=>on(x.cn)).length,vd=vs.filter(x=>on(x.cn)).length;let last=null;
+ return `<div class="pagehead"><div><h1>كالندر المحتوى</h1><p>${isMgr(me)?'كل براند ليه كالندر: الصقه وهو يترتب ويتحفظ':'علّمي صح على كل حاجة خلصتيها'}</p></div></div>
+ <div class="tabs" style="margin-bottom:16px">${Object.keys(BRANDS).map(k=>{const n=calLive(k).filter(x=>calOpen(x)&&(x.date||'9')<=today()).length;return `<button class="tab ${k===b?'on':''}" data-a="calb" data-b="${k}">${BRANDS[k].n}${n?` (${n})`:''}</button>`}).join('')}</div>
+ ${isMgr(me)?(ui.calp?calPrevV(b):`<details class="card" style="margin-bottom:16px" ${!all.length||(ui.k||{}).ct?'open':''}><summary style="cursor:pointer;font-weight:800">الصق كالندر ${BRANDS[b].n}</summary><textarea data-keep="ct" id="calPaste" style="min-height:150px;margin-top:12px" placeholder="انسخ الكالندر من الشيت أو Word والصقه هنا زي ما هو">${keep('ct')}</textarea><div class="row" style="margin-top:10px"><button class="btn pri" data-a="cparse">رتّبه ووريني قبل الحفظ</button></div></details>`):''}
+ ${all.length?`<div class="grid g3" style="margin-bottom:16px">${kpi('pen',`${dd}<span class="mute" style="font-size:15px"> / ${ds.length}</span>`,'ديزاين خلص · '+pct(dd,ds.length))}${kpi('list',`${cd}<span class="mute" style="font-size:15px"> / ${ds.length}</span>`,'محتوى خلص · '+pct(cd,ds.length))}${kpi('video',`${vd}<span class="mute" style="font-size:15px"> / ${vs.length}</span>`,'فيديو خلص · '+pct(vd,vs.length))}</div>
+ <div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="tabs">${ms.map(x=>`<button class="tab ${x===m?'on':''}" data-a="calm" data-m="${x}">${x?new Date(x+'-15T12:00').toLocaleDateString('ar-EG-u-nu-latn',{month:'long',year:'numeric'}):'من غير تاريخ'}</button>`).join('')}<button class="tab ${m==='*'?'on':''}" data-a="calm" data-m="*">الكل</button></div><button class="tab ${ui.calo?'on':''}" data-a="calo">اللي لسه ماخلصش بس</button></div>
+ ${L.map(x=>(x.date!==last?(last=x.date,`<h3 style="margin:16px 0 8px">${fullD(x.date)}</h3>`):'')+calRow(x)).join('')||'<div class="card empty">كله خلص ✓</div>'}`:isMgr(me)?'':'<div class="card empty">لسه مفيش كالندر للبراند ده</div>'}`}
+function calHomeV(){const f=me.role==='designer'?'dn':'cn',lim=ymd(new Date(Date.now()+3*864e5)),L=calSort(calLive().filter(x=>x.date&&x.date<=lim&&!on(x[f])&&(f==='cn'||x.type!=='video'))).slice(0,15);
+ return `<div class="card" style="margin-bottom:16px"><h3>${ic('sheet')} من الكالندر (لحد 3 أيام قدام)</h3>${L.map(x=>`<div class="row trow" style="flex-wrap:nowrap"><button class="tick" data-a="ctick" data-id="${esc(x.id)}" data-f="${f}" aria-label="تم"></button><div style="flex:1;min-width:0">${bchip(x.b)} ${dueT(x.date)}<div class="b">${esc(x.title)}</div></div></div>`).join('')||'<div class="mute">مفيش حاجة قريبة</div>'}<button class="btn sm" style="margin-top:8px" data-a="go" data-p="cal">افتحي الكالندر</button></div>`}
+Object.assign(PAGES,{tasks:tasksV,cal:calV});
+Object.assign(A,{
+ tp:el=>{ui.tp=el.dataset.u;render()},
+ ttick:el=>{const t=S.tasks.find(x=>x.id===el.dataset.id);if(!t)return;t.done={on:!tdone(t),by:me.u,ts:nowAfter(t.done&&t.done.ts)};save();render()},
+ tedit:el=>{const t=S.tasks.find(x=>x.id===el.dataset.id),v=t&&prompt('عدّل التاسك',t.txt);if(!v||!v.trim())return;t.txt=v.trim();t.ets=nowAfter(t.ets);save();render()},
+ tdel:el=>{const t=S.tasks.find(x=>x.id===el.dataset.id);if(!t||!confirm('تشيل التاسك ده؟'))return;t.del=true;t.ets=nowAfter(t.ets);save();render()},
+ ctick:el=>{const x=S.cal.find(c=>c.id===el.dataset.id),f=el.dataset.f;if(!x||!canTick(x,f))return;x[f]={on:!on(x[f]),by:me.u,ts:nowAfter([x[f]&&x[f].ts,x.ets].filter(Boolean).sort().pop())};save();render()},
+ calb:el=>{ui.calb=el.dataset.b;ui.calp=null;ui.ce=null;ui.calm=undefined;setKeep('ct','');render()},
+ calm:el=>{ui.calm=el.dataset.m;render()},calo:()=>{ui.calo=!ui.calo;render()},
+ cparse:()=>{const t=$('#calPaste').value;setKeep('ct',t);if(!t.trim())return toast('الصق الكالندر الأول');const P=parseCal(t,false);if(!P.items.length)return toast('مقدرتش أقرا الكالندر');ui.calsw=false;ui.calp=P;render()},
+ cswap:()=>{ui.calsw=!ui.calsw;ui.calp={...parseCal((ui.k||{}).ct,ui.calsw),amb:true};render()},
+ cpcan:()=>{ui.calp=null;render()},
+ csave:()=>{const b=BRANDS[ui.calb]?ui.calb:Object.keys(BRANDS)[0],D=calDiff(b,ui.calp),rm=$('#cgone')&&$('#cgone').checked;let n=0;
+  D.res.forEach((r,i)=>{if(r.s==='new'){S.cal.push({id:nid(),b,date:r.p.date,title:r.p.title,cols:r.p.cols,type:r.p.type,ord:i,by:me.u,ts:now(),ets:now()});n++}else{if(r.s==='edit'){Object.assign(r.o,{date:r.p.date,title:r.p.title,cols:r.p.cols,type:r.p.type,ets:nowAfter(r.o.ets)});n++}r.o.ord=i}});
+  if(rm)D.gone.forEach(x=>{if(!on(x.dn)&&!on(x.cn)){x.del=true;x.ets=nowAfter(x.ets);n++}});
+  const fd=ui.calp.items.map(x=>x.date).filter(Boolean).sort()[0];ui.calp=null;setKeep('ct','');ui.calm=fd?fd.slice(0,7):undefined;save();render();toast('الكالندر اتحفظ ✓ '+n+' سطر')},
+ cedit:el=>{const x=S.cal.find(c=>c.id===el.dataset.id);if(!x)return;ui.ce=x.id;setKeep('e_d',x.date);setKeep('e_y',x.type);setKeep('e_t',x.title);setKeep('e_n',x.note||'');x.cols.forEach(([,v],i)=>setKeep('e_'+i,v));render()},
+ cecan:()=>{ui.ce=null;render()},
+ cdel:el=>{const x=S.cal.find(c=>c.id===el.dataset.id);if(!x||!confirm('تشيل السطر ده من الكالندر؟'))return;x.del=true;x.ets=nowAfter(x.ets);ui.ce=null;save();render()}});
+document.addEventListener('submit',e=>{const k=e.target.dataset.form;
+ if(k==='tnew'){const L=String((ui.k||{}).tt||'').split('\n').map(s=>s.replace(/^\s*(?:[-•*▪◦–]+|\d{1,2}\s*[.)\-](?=\s))\s*/,'').trim()).filter(Boolean);if(!ui.tp||!tPeople().some(u=>u.u===ui.tp))return toast('اختار الشخص الأول');if(!L.length)return toast('اكتب التاسكات الأول');const day=ui.td||today();L.forEach(t=>S.tasks.push({id:nid(),to:ui.tp,day,txt:t,by:me.u,ts:now(),ets:now()}));setKeep('tt','');save();render();toast(`${L.length} تاسك وصلوا لـ ${uname(ui.tp)} ✓`)}
+ if(k==='cedit'){const x=S.cal.find(c=>c.id===ui.ce);if(!x)return;const g=n=>String(ui.k[n]??'').trim();if(!g('e_t'))return toast('الفكرة فاضية');Object.assign(x,{date:g('e_d'),type:g('e_y')==='video'?'video':'design',title:g('e_t'),note:g('e_n'),cols:x.cols.map(([kk],i)=>[kk,g('e_'+i)]).filter(c=>c[1]),ets:nowAfter(x.ets)});ui.ce=null;save();render();toast('اتحفظ ✓')}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.keep)setKeep(t.dataset.keep,t.value)});
+document.addEventListener('change',e=>{if(e.target.id==='td'){ui.td=e.target.value||today();render()}});
+document.addEventListener('paste',e=>{if(!e.target||e.target.id!=='calPaste')return;const h=e.clipboardData.getData('text/html');if(!h||!/<table/i.test(h))return;const t=htmlTsv(h);if(!t)return;e.preventDefault();e.target.value=t;setKeep('ct',t)});
+
 boot();
 </script>
 </body>
