@@ -210,6 +210,11 @@ const FMAP=[];for(const[f,ks]of Object.entries(FIELDS))ks.forEach(k=>FMAP.push([
 function fieldOf(key){const k=norm(key).replace(/\s/g,'').replace(/[:：\-–]/g,'');const hit=FMAP.find(([x])=>x===k);return hit?hit[1]:null}
 function brandOf(line){const l=norm(line);if(l.length>30)return null;for(const[id,b]of Object.entries(BRANDS))if(b.k.some(k=>l===norm(k)||l.replace(/\s/g,'')===norm(k).replace(/\s/g,'')||(norm(k).length>4&&l.includes(norm(k)))))return id;return null}
 function srcOf(line){const l=norm(line);if(l.length>20)return null;for(const[n,ks]of SOURCES)if(ks.some(k=>l===norm(k)))return n;return null}
+// بيعد اسم كل براند في المنتجات (بعدد القطع): الأكتر هو البراند، والتعادل بيسيبه للاختيار. بيرجع {b, mix}
+function brandFromItems(txt){const C={};norm(txt).split(/\+|،|,|\n| و /).forEach(p=>{p=p.trim();if(!p)return;const q=p.match(/^(\d+)/),hit={};let t=' '+p.replace(/[^\p{L}\p{N}&]+/gu,' ')+' ';
+ Object.entries(BRANDS).flatMap(([id,b])=>b.k.map(k=>[id,norm(k).replace(/[^\p{L}\p{N}&]+/gu,' ')])).sort((a,b)=>b[1].length-a[1].length).forEach(([id,k])=>{t=t.replace(new RegExp(' (?:\\d+)?(?:ال|لل|[ولب])?'+k+'(?= )','gu'),()=>{hit[id]=(hit[id]||0)+1;return ' '})});
+ const n=Object.values(hit).reduce((a,v)=>a+v,0);Object.entries(hit).forEach(([id,v])=>C[id]=(C[id]||0)+(n===1&&q&&+q[1]>0&&+q[1]<100?+q[1]:v))});
+ const R=Object.entries(C).sort((a,b)=>b[1]-a[1]);return{b:R.length&&(R.length<2||R[0][1]>R[1][1])?R[0][0]:null,mix:R.length>1}}
 function countItems(txt){return norm(txt).split(/\+|،|,|\n| و /).map(s=>s.trim()).filter(Boolean).reduce((a,p)=>{const m=p.match(/^(\d+)\s*(x|×)?/);return a+(m?+m[1]:1)},0)}
 function placeOf(addr){const a=norm(addr);let gov=null,city='';
  for(const[en,,vs]of GOV)if(vs.some(v=>a.includes(norm(v)))){gov=en;break}
@@ -237,7 +242,8 @@ function parseOrders(text){const lines=digits(text).replace(/[\u200e\u200f\u202a
  return out.map(o=>{const pl=placeOf(o.addr);if(o.gov){const g=GOV.find(([en,ar,vs])=>norm(en)===norm(o.gov)||[ar,...vs].some(v=>norm(o.gov).includes(norm(v))));o.gov=g?g[0]:''}else o.gov=pl.gov||'';
   if(!o.city)o.city=pl.city;if(o.count===''&&o.order)o.count=countItems(o.order);
   if(o.total===''&&o.amount!=='')o.total=(+o.amount)+(+o.delivery||0);if(o.delivery==='')o.delivery=0;
-  if(!o.brand&&me&&me.role==='mod'){const ab=activeBrands(me);if(ab.length===1)o.brand=ab[0]}
+  if(!o.brand&&o.order){const x=brandFromItems(o.order);if(x.b){o.brand=x.b;o.bauto=x.b}else if(x.mix)o.btie=1}
+  if(!o.brand&&!o.btie&&me&&me.role==='mod'){const ab=activeBrands(me);if(ab.length===1)o.brand=ab[0]}
   o.pm='cod';o.pa='';detectPay(o);
   return o})}
 function checks(o){const W=[];
@@ -247,7 +253,8 @@ function checks(o){const W=[];
  if(!o.addr)W.push(['bad','مفيش عنوان']);
  if(!o.gov)W.push(['bad','المحافظة مش واضحة من العنوان: اختاريها']);
  if(!o.order)W.push(['bad','مفيش منتجات']);
- if(!o.brand)W.push(['bad','البراند مش واضح: اختاريه']);
+ if(!o.brand)W.push(['bad',o.btie?'المنتجات من كذا براند بنفس العدد: اختاري البراند':'البراند مش واضح: اختاريه']);
+ if(o.bauto&&o.bauto===o.brand)W.push(['warn',`البراند مش مكتوب في الرسالة، اتحدد من المنتجات: ${BRANDS[o.brand].n}. راجعيه`]);
  if(o.pm&&o.pm!=='cod'){if(!(+o.pa>0))W.push(['bad','اكتبي المبلغ اللي اتحوّل']);else if(+o.pa>(+o.total||0))W.push(['bad','المبلغ المحوّل أكبر من الإجمالي']);if(!o._file)W.push(['warn','لسه مرفعتيش سكرين التحويل (تقدري ترفعيه بعدين من صفحة الأوردر)'])}
  if(me&&me.role==='mod'&&BRANDS[o.brand]&&!activeBrands(me).includes(o.brand))W.push(['warn',`${BRANDS[o.brand].n} مش من صفحاتك النهارده`]);
  if(o.order&&o.count!==''&&countItems(o.order)!==+o.count)W.push(['warn',`عدد المنتجات مكتوب ${o.count} بس الأوردر فيه ${countItems(o.order)}`]);
@@ -1196,7 +1203,7 @@ Object.assign(A,{hgEdit:el=>{const x=HGUIDE[ui.hge=+el.dataset.i];setKeep('hg_t'
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202611302350';let verNew='';
+const APPVER='202611302355';let verNew='';
 const verBusy=()=>!!(dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
