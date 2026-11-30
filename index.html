@@ -757,8 +757,9 @@ function confirmV(){const list=S.orders.filter(o=>o.status==='pending'||o.status
 const recList=()=>S.orders.filter(o=>SHEETABLE.includes(o.status)&&!o.sheet).sort((a,b)=>a.ts.localeCompare(b.ts));
 const recSel=()=>recList().filter(o=>!(ui.rx||{})[o.id]);
 const recBtn=()=>{const n=recSel().length;return ui.saving?'بيسجل…':n?`سجّل ${n} أوردر بتاريخ ${dayName(ui.rd||today())}`:'اختار أوردرات الأول'};
+const extLinks=()=>{const l=(S.cfg.flags||{}).links||{},b=(u,t)=>/^https:\/\/(drive|docs)\.google\.com\//.test(u||'')?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${ic('link',16)} ${t}</a>`:'';return isMgr(me)?`<div class="row" style="gap:8px">${b(l.sheet,'افتح الشيت')}${b(l.drive,'سكرينات التحويل')}</div>`:''};
 function shippingV(){const L=recList(),n=recSel().length,done=S.orders.filter(o=>o.sheet&&SHEETABLE.includes(o.status)).sort((a,b)=>rdateOf(b).localeCompare(rdateOf(a))||b.ts.localeCompare(a.ts)),D=done.filter(o=>!ui.rf||rdateOf(o)===ui.rf);
- return `<div class="pagehead"><div><h1>الأوردرات المتأكدة</h1><p>أي أوردر يتأكد بينزل هنا. اختار التاريخ وسجّلهم في الشيت بيه</p></div></div>
+ return `<div class="pagehead"><div><h1>الأوردرات المتأكدة</h1><p>أي أوردر يتأكد بينزل هنا. اختار التاريخ وسجّلهم في الشيت بيه</p></div><div class="grow"></div>${extLinks()}</div>
  <div class="card" style="margin-bottom:16px"><h3>${ic('sheet')} مستنيين التسجيل في الشيت <span class="chip ${L.length?'warn':'ok'}">${L.length}</span></h3>
  ${L.length?`<div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap"><label style="margin:0">تاريخ التسجيل (اكتبه أو اختاره)<input type="date" id="recD" value="${ui.rd||today()}" style="width:190px"></label><button class="btn pri" id="recGo" data-a="recGo" ${n&&!ui.saving?'':'disabled'}>${recBtn()}</button><div class="grow"></div><button class="btn sm" data-a="recAll" data-on="1">اختار الكل</button><button class="btn sm" data-a="recAll" data-on="0">شيل الكل</button></div>`:'<div class="mute">مفيش أوردرات مستنية، كله متسجل ✓</div>'}</div>
  ${L.length?tbl(L):''}
@@ -778,7 +779,7 @@ function workDateV(){const wd=S.cfg.workDate,old=wd&&wd<today();
   <div class="row"><input type="date" id="wd" value="${wd||''}" style="width:auto;margin:0"><button class="btn pri" data-a="setWd">ثبّت اليوم</button></div></div></div>`;
  return wd?`<div class="note" style="margin-bottom:16px">${ic('sheet',16)}<span>الأوردرات بتتسجل على يوم <b>${dayName(wd)}</b> (الإدارة اللي محدداه)</span></div>`:`<div class="note" style="margin-bottom:16px;background:var(--badbg);border-color:#F5C9C4;color:var(--bad)">${ic('info',16)}<span>الإدارة لسه محددتش يوم تسجيل الأوردرات</span></div>`}
 function sheetV(){const rows=sheetRows(),d=sheetDay(),f=ui.sf||'all',sum=rows.reduce((a,o)=>a+(+o.amount||0),0);
- return `<div class="pagehead"><div><h1>شيت الأوردرات</h1><p>نفس أعمدة شيت Pureté Team Orders (شكل تاب Orders)</p></div><div class="grow"></div>
+ return `<div class="pagehead"><div><h1>شيت الأوردرات</h1><p>نفس أعمدة شيت Pureté Team Orders (شكل تاب Orders)</p></div><div class="grow"></div>${extLinks()}
  <label style="margin:0">اعرض يوم<input type="date" id="sd" value="${d}"></label></div>
  <div class="grid g3" style="margin-bottom:16px">${kpi('bag',rows.length,'عدد الأوردرات')}${kpi('sheet',money(sum),'إجمالي المبلغ من غير الشحن')}${kpi('truck',money(rows.reduce((a,o)=>a+(+o.delivery||0),0)),'إجمالي الشحن')}</div>
  <div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="tabs">${[['all','كل اللي مش ملغي'],['ok','المؤكد بس'],...Object.keys(BRANDS).map(b=>[b,BRANDS[b].n])].map(([k,l])=>`<button class="tab ${f===k?'on':''}" data-a="sf" data-f="${k}">${l}</button>`).join('')}</div>
@@ -1255,7 +1256,7 @@ Object.assign(A,{hgEdit:el=>{const x=HGUIDE[ui.hge=+el.dataset.i];setKeep('hg_t'
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612010130';let verNew='';
+const APPVER='202612010200';let verNew='';
 const verBusy=()=>!!(dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
