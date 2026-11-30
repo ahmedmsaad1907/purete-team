@@ -172,9 +172,9 @@ const AREAS={Cairo:['مدينه نصر','المعادي','التجمع','الز�
 const GOVAR=Object.fromEntries(GOV.map(g=>[g[0],g[1]]));
 // المنتجات والعروض وتعليمات المساعد متخزنة في قاعدة البيانات (بتتحمل بعد الدخول بس)
 let PRODUCTS=[],OFFERS=[],KB={},READY=[],AI_RULES='',MOD_EN={};
-const SHIFTS={allday:{n:'طول اليوم',from:null,l:'طول اليوم'},morning:{n:'صباحي',from:10,l:'10 ص - 6 م'},night:{n:'مسائي',from:18,l:'6 م - 2 ص'},custom:{n:'شيفت مخصوص',from:null,l:'حسب الاتفاق'}};
+
 const ROLES={owner:'الإدارة',admin:'مدير (كل الصلاحيات)',manager:'مديرة المودريتورز',mod:'مودريتور',designer:'ديزاينر',creator:'كونتنت كرييتور'};
-const OFFICE_DAYS=[0,1,3,4],REMOTE_DAYS=[2],OFF_DAYS=[5,6];
+
 // الخميس مفيش تأكيد أوردرات (مفيش شحن الجمعة)، والجمعة بيتأكد الباقي
 const NO_CONFIRM_DAY=4,CATCHUP_DAY=5;
 const wday=()=>new Date().getDay();
@@ -273,7 +273,7 @@ function checks(o){const W=[];
 // كل البيانات على السيرفر: كل تغيير بيتحفظ لوحده (من غير ما يمسح شغل حد تاني) وبيوصل لكل الأجهزة لحظيًا
 const sb=supabase.createClient(window.PCFG.url,window.PCFG.key,{auth:{persistSession:true,autoRefreshToken:true}});
 const EMAIL_DOMAIN='team.purete-eg.com';
-const emptyS=()=>({users:[],orders:[],att:[],design:[],videos:[],notes:{},ann:[],tasks:[],cal:[],cfg:{workDate:'',flags:{},aiUse:null},kb:{rules:'',brands:{}}});
+const emptyS=()=>({users:[],orders:[],att:[],design:[],videos:[],notes:{},ann:[],tasks:[],cal:[],sh:{types:{g:15,L:[]},u:{},a:{}},cfg:{workDate:'',flags:{},aiUse:null},kb:{rules:'',brands:{}}});
 let S=emptyS();
 const SNAP=new Map(); // آخر نسخة متأكدين إنها على السيرفر لكل صف
 const stable=v=>v&&typeof v==='object'?(Array.isArray(v)?'['+v.map(stable).join(',')+']':'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}'):JSON.stringify(v===undefined?null:v);
@@ -288,6 +288,7 @@ function applyDoc(kind,id,d){
  else if(kind==='att'){const i=S.att.findIndex(a=>a.u===d.u&&a.in===d.in);if(i>=0)S.att[i]=d;else S.att.push(d)}
  else if(kind==='design')upsertBy(S.design,'id',d);
  else if(kind==='video')upsertBy(S.videos,'id',d);
+ else if(kind==='shift'){if(id==='types')S.sh.types=d;else if(id.startsWith('u|'))S.sh.u[id.slice(2)]=d;else if(id.startsWith('a|'))S.sh.a[id.slice(2)]=d}
  else if(kind==='task')upsertBy(S.tasks,'id',d);
  else if(kind==='cal')upsertBy(S.cal,'id',d);
  else if(kind==='note'){const {ph,...n}=d,l=(S.notes[ph]=S.notes[ph]||[]);const i=l.findIndex(x=>x.ts===n.ts&&x.by===n.by);if(i>=0)l[i]=n;else{l.push(n);l.sort((a,b)=>a.ts.localeCompare(b.ts))}}
@@ -405,9 +406,14 @@ function findOrders(q){q=digits(String(q||'')).trim().replace(/^#/,'');if(!q)ret
 let me=null,page='home',parsed=[],ui={},HGUIDE=[],bootRole='';
 function curAtt(u){const l=S.att.filter(a=>a.u===u.u).sort((x,y)=>y.in.localeCompare(x.in))[0];if(!l)return null;if(!l.out&&Date.now()-new Date(l.in)<14*36e5)return l;if(l.d===today())return l;return null}
 const onShift=u=>{const a=curAtt(u);return a&&!a.out};
-function dayMode(u){if(!u.office)return null;const d=new Date().getDay();return OFF_DAYS.includes(d)?'off':REMOTE_DAYS.includes(d)?'remote':'office'}
+const isBoss=u=>!!u&&(u.role==='manager'||!!u.main); // الشيفتات لدول بس
+const shType=id=>S.sh.types.L.find(t=>t.id===id);
+function shOf(u,d){const c=S.sh.u[u];if(!c)return '';return (c.x||{})[d]||(c.w||[])[new Date(d+'T12:00').getDay()]||''}
+const shNm=id=>id==='off'?'إجازة':id?(shType(id)||{}).n||'متغير':'متغير';
+const shName=a=>{const n=S.sh.a[a.u+'|'+a.in];return n?n.n:a.shift==='morning'||a.shift==='night'?(shType(a.shift)||{}).n||'—':'—'};
+function dayMode(u){if(!isBoss(me))return null;const t=shOf(u.u,today());return ['off','office','remote'].includes(t)?t:null}
 const MODE={office:'من المكتب',remote:'ريموت',off:'يوم إجازة'};
-function lateMin(a){const sh=SHIFTS[a.shift];if(!sh||sh.from==null)return 0;const st=new Date(a.in);st.setHours(sh.from,0,0,0);const d=(new Date(a.in)-st)/6e4;return d>15?Math.round(d):0}
+function lateMin(a){if(!isBoss(me))return 0;const t=S.sh.a[a.u+'|'+a.in]||(['morning','night'].includes(a.shift)?shType(a.shift):null);if(!t||!/^\d\d:\d\d$/.test(t.from||''))return 0;const i=new Date(a.in);let d=i.getHours()*60+i.getMinutes()-(+t.from.slice(0,2)*60+ +t.from.slice(3));if(d>720)d-=1440;if(d<-720)d+=1440;return d>+(t.g??S.sh.types.g??15)?d:0}
 const lateTxt=a=>{const m=lateMin(a);return m>=60?`${Math.floor(m/60)} س ${m%60} د`:`${m} د`};
 const isMgr=u=>u.role==='admin'||u.role==='manager';
 const staff=u=>u.role!=='admin'&&u.role!=='owner'; // المالك مش من الفريق: مالوش حضور ولا شغل
@@ -420,9 +426,9 @@ const OKS=['confirmed','shipped','delivered'];
 
 /* ================= القائمة ================= */
 function navItems(u){const pend=S.orders.filter(o=>o.status==='pending'||o.status==='noanswer').length;const rev=S.design.filter(d=>d.status==='review').length;
- const N={home:[u.role==='admin'?'لوحة التحكم':'النهاردة','home'],paste:['تسجيل أوردر','paste'],myorders:['أوردراتي','list'],confirm:['تأكيد الأوردرات','check',pend],shipping:['الأوردرات المتأكدة','check',recList().length],sheet:['شيت الأوردرات','sheet'],customers:['العملاء','search'],team:['الفريق والحضور','users'],design:['طلبات التصميم','pen',u.role==='admin'?rev:S.design.filter(d=>d.status==='new').length],videos:['الفيديوهات','video'],catalog:['المنتجات والعروض','box'],assistant:['المساعد الذكي','spark'],users:['الحسابات','lock'],oorders:['الأوردرات','list'],ship:['شحنات بوسطة','truck'],ceo:['لوحة الإدارة','sheet'],osettings:['إعداداتي','lock'],aikb:['تعليمات المساعد','pen'],help:['تعليمات','info'],tasks:['تاسكات النهارده','check',isOwner()?0:tlive().filter(t=>(isMgr(u)||t.to===u.u)&&t.day<=today()&&!tdone(t)).length],cal:['كالندر المحتوى','sheet']};
- const G={admin:[['',['home','ceo']],['الأوردرات',['paste','myorders','confirm','shipping','ship','sheet','customers']],['الفريق',['tasks','cal','team','design','videos']],['المعلومات',['catalog','assistant','aikb']],['الإعدادات',['help','users']]],
-  manager:[['',['home']],['الأوردرات',['paste','confirm','shipping','ship','sheet','customers']],['الفريق',['tasks','cal','team','design']],['المعلومات',['catalog','assistant','help']]],
+ const N={home:[u.role==='admin'?'لوحة التحكم':'النهاردة','home'],paste:['تسجيل أوردر','paste'],myorders:['أوردراتي','list'],confirm:['تأكيد الأوردرات','check',pend],shipping:['الأوردرات المتأكدة','check',recList().length],sheet:['شيت الأوردرات','sheet'],customers:['العملاء','search'],team:['الفريق والحضور','users'],design:['طلبات التصميم','pen',u.role==='admin'?rev:S.design.filter(d=>d.status==='new').length],videos:['الفيديوهات','video'],catalog:['المنتجات والعروض','box'],assistant:['المساعد الذكي','spark'],users:['الحسابات','lock'],oorders:['الأوردرات','list'],ship:['شحنات بوسطة','truck'],ceo:['لوحة الإدارة','sheet'],osettings:['إعداداتي','lock'],aikb:['تعليمات المساعد','pen'],help:['تعليمات','info'],tasks:['تاسكات النهارده','check',isOwner()?0:tlive().filter(t=>(isMgr(u)||t.to===u.u)&&t.day<=today()&&!tdone(t)).length],cal:['كالندر المحتوى','sheet'],shifts:['الشيفتات','clock']};
+ const G={admin:[['',['home','ceo']],['الأوردرات',['paste','myorders','confirm','shipping','ship','sheet','customers']],['الفريق',['tasks','cal','team',...(isBoss(u)?['shifts']:[]),'design','videos']],['المعلومات',['catalog','assistant','aikb']],['الإعدادات',['help','users']]],
+  manager:[['',['home']],['الأوردرات',['paste','confirm','shipping','ship','sheet','customers']],['الفريق',['tasks','cal','team','shifts','design']],['المعلومات',['catalog','assistant','help']]],
   mod:[['',['home','tasks']],['الأوردرات',['paste','myorders',...(canConfirm(u)?['confirm']:[]),'ship','customers']],['المعلومات',['catalog','assistant','help']]],
   owner:isPM(u)?[['',['home']],['المحتوى',['cal','design','videos']],['المعلومات',['catalog','help']]]:[['',['home']],['المتابعة',['oorders','ship','team','tasks','cal','catalog']],['',['help','osettings']]],
   designer:[['',['home','tasks','cal','design']],['المعلومات',['catalog','assistant','help']]],creator:[['',['home','tasks','cal','videos']],['المعلومات',['catalog','assistant','help']]]}[u.role];
@@ -439,7 +445,7 @@ function render(){const a=$('#app');
  ${groups.map(g=>`${g.t?`<div class="navsec">${g.t}</div>`:''}${g.items.map(i=>`<button class="nav ${i.id===page?'on':''}" data-a="go" data-p="${i.id}">${ic(i.i)}<span>${i.l}</span>${i.c?`<span class="cnt">${i.c}</span>`:''}</button>`).join('')}`).join('')}
  <div class="sidefoot"></div></aside>
  <main class="main"><div class="top"><div class="av" style="${me.role==='admin'?'background:var(--sky)':''}">${esc(me.name[0])}</div><div class="who"><b>${esc(uname(me.u))}</b><span>${esc(me.title||ROLES[me.role])}</span></div>
- ${at?(at.out?`<span class="chip">${ic('clock',14)} خلصت الشيفت ${tm(at.out)}</span>`:`<span class="chip ok">${ic('clock',14)} في الشيفت من ${tm(at.in)}${lateMin(at)?` · متأخرة ${lateTxt(at)}`:''}</span>`):''}
+ ${at?(at.out?`<span class="chip">${ic('clock',14)} خلصت الشيفت${isBoss(me)?' '+tm(at.out):''}</span>`:`<span class="chip ok">${ic('clock',14)} ${isBoss(me)?`في الشيفت من ${tm(at.in)}${lateMin(at)?` · متأخرة ${lateTxt(at)}`:''}`:'حضورك متسجل ✓'}</span>`):''}
  <span class="chip bad" id="net" style="display:none">مفيش نت: التعديلات هتتحفظ لما يرجع</span><div class="grow"></div>${['admin','manager','mod','owner'].includes(me.role)?`<form data-form="osearch" class="row" style="gap:6px;flex-wrap:nowrap"><input name="q" placeholder="رقم الأوردر أو الموبايل" autocomplete="off" style="width:170px;padding:7px 10px"><button class="btn sm">${ic('search',14)}</button></form>`:''}${at&&!at.out?'<button class="btn sm" data-a="checkout">إنهاء الشيفت</button>':''}<button class="btn sm ghost" data-a="mypass">${ic('lock',16)} الباسورد</button><button class="btn sm ghost" data-a="logout">${ic('logout',16)} خروج</button></div>
  <div class="content">${PAGES[page]()}</div></main></div>`}
 
@@ -449,16 +455,12 @@ function loginV(){
  <form data-form="login"><label>اسم الدخول<input name="u" autocomplete="username" autocapitalize="off" dir="ltr" required></label><label>الباسورد<input name="p" type="password" autocomplete="current-password" required></label>
  <button class="btn pri wide big" ${ui.busy?"disabled":""}>${ui.busy?"بيدخل…":"دخول"}</button></form><p class="mute small" style="text-align:center;margin:14px 0 0">نسيتي الباسورد؟ كلمي الإدارة وهتعملك واحد جديد في دقيقة</p></div></div>`}
 
-function gateV(){const mode=dayMode(me),fx=me.fixed?SHIFTS[me.fixed]:null;
- const btns=fx?`<button class="btn pri big wide" style="margin-top:18px" data-a="checkin" data-s="${me.fixed}">ابدأ الشيفت</button>`:
- `<div class="shiftbtns">${['morning','night'].map(k=>`<button class="btn" data-a="checkin" data-s="${k}"><span class="b">${SHIFTS[k].n}</span><span class="mute">${SHIFTS[k].l}</span></button>`).join('')}</div>
-  ${me.night?`<p class="mute small" style="margin:10px 0 0">في الشيفت المسائي هتمسكي كمان صفحات ${me.night.map(b=>BRANDS[b].n).join(' و ')}</p>`:''}`;
+function gateV(){
  return `<div class="auth"><div class="authcard" style="text-align:center;max-width:480px"><img src="${LOGO}" alt="Pureté">
  <div class="mute b" style="margin-top:20px">أهلاً ${esc(me.name)} 👋</div><div class="clock" id="clock">${new Date().toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'})}</div>
- <div class="mute">${new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}${mode?` · <b style="color:var(--navy)">${MODE[mode]}</b>`:''}</div>
- ${fx?`<p style="margin:14px 0 0">شيفتك النهارده <b>${fx.l}</b></p>`:'<p style="margin:14px 0 0">اختاري شيفت النهارده</p>'}
- ${mode==='off'?'<div class="note" style="margin-top:12px">النهارده يوم إجازتك، ولو هتشتغلي هيتسجل شغل إضافي.</div>':''}
- ${btns}<button class="btn ghost sm" style="margin-top:14px" data-a="logout">خروج</button></div></div>`}
+ <div class="mute">${new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}</div>
+ <p style="margin:14px 0 0">سجّلي حضورك علشان تبدئي شغلك</p>
+ <button class="btn pri big wide" style="margin-top:18px" data-a="checkin" data-s="allday">ابدئي الشغل</button><button class="btn ghost sm" style="margin-top:14px" data-a="logout">خروج</button></div></div>`}
 
 /* ================= مكونات مشتركة ================= */
 const kpi=(icn,n,l,extra='')=>`<div class="card kpi"><div class="ic">${ic(icn)}</div><div class="n">${n}</div><div class="l">${l}</div>${extra}</div>`;
@@ -469,10 +471,10 @@ function perModV(){const ppl=S.users.filter(u=>(u.role==='mod'||u.role==='manage
  return `<div class="card tblwrap"><div style="padding:18px 20px 6px"><h3>${ic('bag')} أوردرات النهارده لكل واحدة</h3></div><table class="tbl"><tr><th>الاسم</th><th>أوردرات</th><th>اتأكد</th><th>اتلغى</th><th>نسبة التأكيد</th><th>المبلغ المؤكد</th></tr>
  ${ppl.map(u=>{const o=T.filter(x=>x.by===u.u),ok=o.filter(x=>OKS.includes(x.status)),cn=o.filter(x=>x.status==='cancelled').length,dn=ok.length+cn;
  return `<tr><td class="b">${esc(u.name)}</td><td>${o.length}</td><td>${ok.length}</td><td>${cn}</td><td>${dn?Math.round(ok.length/dn*100)+'%':'—'}</td><td class="money">${money(ok.reduce((a,x)=>a+(+x.amount||0),0))}</td></tr>`}).join('')}</table></div>`}
-function attV(){return `<div class="card tblwrap"><div style="padding:18px 20px 6px"><h3>${ic('clock')} الحضور النهارده</h3></div><table class="tbl"><tr><th>الاسم</th><th>الدور</th><th>الشيفت</th><th>دخل</th><th>خرج</th><th>الحالة</th></tr>
+function attV(){return `<div class="card tblwrap"><div style="padding:18px 20px 6px"><h3>${ic('clock')} الحضور النهارده</h3></div><table class="tbl"><tr><th>الاسم</th><th>الدور</th>${isBoss(me)?'<th>الشيفت</th>':''}<th>دخل</th><th>خرج</th><th>الحالة</th></tr>
  ${S.users.filter(u=>staff(u)&&u.active).map(u=>{const a=curAtt(u),mode=dayMode(u);let st;
  if(!a)st=mode==='off'?'<span class="chip">إجازة</span>':'<span class="chip bad">لسه مسجلتش</span>';else if(a.out)st='<span class="chip">خلصت</span>';else st=lateMin(a)?`<span class="chip warn">متأخرة ${lateTxt(a)}</span>`:'<span class="chip ok">حاضرة</span>';
- return `<tr><td class="b">${esc(uname(u.u))}</td><td class="mute">${ROLES[u.role]}${mode?' · '+MODE[mode]:''}</td><td>${a?SHIFTS[a.shift].n:'—'}</td><td>${a?tm(a.in):'—'}</td><td>${a&&a.out?tm(a.out):'—'}</td><td>${st}</td></tr>`}).join('')}</table></div>`}
+ return `<tr><td class="b">${esc(uname(u.u))}</td><td class="mute">${ROLES[u.role]}${mode?' · '+MODE[mode]:''}</td>${isBoss(me)?`<td>${a?shName(a):shNm(shOf(u.u,today()))}</td>`:''}<td>${a?tm(a.in):'—'}</td><td>${a&&a.out?tm(a.out):'—'}</td><td>${st}</td></tr>`}).join('')}</table></div>`}
 function annV(canPost){return `<div class="card"><h3>${ic('info')} رسايل للفريق</h3>${S.ann.slice().reverse().slice(0,4).map(a=>`<div class="ann"><div>${esc(a.txt)}</div><div class="m">${esc(uname(a.by))} · ${dt(a.ts)} ${tm(a.ts)}</div></div>`).join('')||'<div class="mute">مفيش رسايل</div>'}
  ${canPost?`<form data-form="ann" style="margin-top:12px"><textarea name="t" placeholder="رسالة توصل للفريق كله على صفحة النهاردة…" style="min-height:60px"></textarea><button class="btn pri sm" style="margin-top:8px">ابعت للفريق</button></form>`:''}</div>`}
 
@@ -493,24 +495,24 @@ function workTxt(u,s){if(u.role==='designer')return `<b>${s.des}</b> تصميم 
  return `<b>${s.orders}</b> أوردر · ${s.rate==null?'—':s.rate+'%'} تأكيد · <span class="money">${money(s.value)}</span>`}
 function teamPerfV(){const team=S.users.filter(u=>staff(u)&&u.active);
  return `<div class="card tblwrap"><div style="padding:18px 20px 10px" class="row"><h3 style="margin:0">${ic('users')} شغل الفريق</h3><div class="grow"></div>${periodTabs()}</div>
- <table class="tbl"><tr><th>الاسم</th><th>النهارده</th><th>أيام الحضور</th><th>ساعات</th><th>تأخير</th><th>الشغل</th></tr>
- ${team.map(u=>{const s=stats(u);return `<tr><td><a href="#" class="b" data-a="person" data-u="${u.u}">${esc(uname(u.u))}</a><div class="mute small">${ROLES[u.role]}</div></td><td>${todayChip(u)}</td><td>${s.days}</td><td>${fmtH(s.hours)}</td><td>${s.late?`<span class="chip warn">${s.late} مرة</span>`:'<span class="mute">—</span>'}</td><td class="small">${workTxt(u,s)}</td></tr>`}).join('')}</table>
+ <table class="tbl"><tr><th>الاسم</th><th>النهارده</th><th>أيام الحضور</th><th>ساعات</th>${isBoss(me)?'<th>تأخير</th>':''}<th>الشغل</th></tr>
+ ${team.map(u=>{const s=stats(u);return `<tr><td><a href="#" class="b" data-a="person" data-u="${u.u}">${esc(uname(u.u))}</a><div class="mute small">${ROLES[u.role]}</div></td><td>${todayChip(u)}</td><td>${s.days}</td><td>${fmtH(s.hours)}</td>${isBoss(me)?`<td>${s.late?`<span class="chip warn">${s.late} مرة</span>`:'<span class="mute">—</span>'}</td>`:''}<td class="small">${workTxt(u,s)}</td></tr>`}).join('')}</table>
  <p class="mute small" style="padding:0 20px 14px;margin:0">دوس على أي اسم تشوف تفاصيل حضوره وشغله يوم بيوم.</p></div>`}
 function personV(){const u=U(ui.pu);if(!u||!(isMgr(me)||isOwner()))return '<div class="card empty">مش لاقي الحساب ده</div>';const s=stats(u),p=ui.dp||'today';
  const days=[...Array(14)].map((_,i)=>ymd(new Date(Date.now()-i*864e5)));
- const attRows=days.map(d=>{const recs=S.att.filter(a=>a.u===u.u&&a.d===d);const dd=new Date(d+'T12:00');const off=u.office&&OFF_DAYS.includes(dd.getDay());
+ const attRows=days.map(d=>{const recs=S.att.filter(a=>a.u===u.u&&a.d===d);const dd=new Date(d+'T12:00');const off=isBoss(me)&&shOf(u.u,d)==='off';
   const name=dd.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'numeric'});
-  if(!recs.length)return `<tr><td>${name}</td><td colspan="4" class="mute">—</td><td>${off?'<span class="chip">إجازة</span>':d===today()?'<span class="chip bad">مسجلتش لسه</span>':'<span class="chip bad">غياب</span>'}</td></tr>`;
-  return recs.map(a=>`<tr><td>${name}</td><td>${SHIFTS[a.shift].n}</td><td>${tm(a.in)}</td><td>${a.out?tm(a.out):(d===today()?'<span class="chip ok">لسه في الشيفت</span>':'—')}</td><td>${fmtH(hrs(a))}</td><td>${lateMin(a)?`<span class="chip warn">متأخرة ${lateTxt(a)}</span>`:'<span class="chip ok">في المعاد</span>'}</td></tr>`).join('')}).join('');
+  if(!recs.length)return `<tr><td>${name}</td><td colspan="4" class="mute">—</td><td>${off?'<span class="chip">إجازة</span>':d===today()?'<span class="chip">مسجلتش لسه</span>':isBoss(me)?'<span class="chip bad">غياب</span>':'<span class="chip">ماسجلش</span>'}</td></tr>`;
+  return recs.map(a=>`<tr><td>${name}</td><td>${isBoss(me)?shName(a):''}</td><td>${tm(a.in)}</td><td>${a.out?tm(a.out):(d===today()?'<span class="chip ok">لسه في الشيفت</span>':'—')}</td><td>${fmtH(hrs(a))}</td><td>${!isBoss(me)?'<span class="chip ok">حضر</span>':lateMin(a)?`<span class="chip warn">متأخرة ${lateTxt(a)}</span>`:'<span class="chip ok">في المعاد</span>'}</td></tr>`).join('')}).join('');
  let work='';
  if(u.role==='mod'||u.role==='manager')work=tbl(S.orders.filter(o=>o.by===u.u&&inPeriod(dayOf(o.ts),p)).sort((a,b)=>b.ts.localeCompare(a.ts)));
  else if(u.role==='designer')work=`<div class="card">${S.design.filter(d=>ownerOf(d,'designer')===u.u).map(d=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2)"><div>${bl(d.b)} <b>${esc(d.title)}</b></div><div>${d.status==='done'?`<span class="chip ok">اتوافق ${d.doneAt?dt(d.doneAt):''}</span>`:`<span class="chip">${DST[d.status]}</span>`}</div></div>`).join('')||'<div class="mute">مفيش طلبات</div>'}</div>`;
  else work=`<div class="card">${S.videos.filter(v=>ownerOf(v,'creator')===u.u).map(v=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2)"><div>${bl(v.b)} <b>${esc(v.title)}</b></div><div>${v.stage==='done'?`<span class="chip ok">اتسلّم ${v.doneAt?dt(v.doneAt):''}</span>`:`<span class="chip">${VST[v.stage]}</span>`}</div></div>`).join('')||'<div class="mute">مفيش فيديوهات</div>'}</div>`;
  const wk=u.role==='designer'?kpi('pen',s.des,'تصميم اتوافق عليه'):u.role==='creator'?kpi('video',s.vid,'فيديو اتسلّم'):kpi('bag',`${s.orders}<span class="mute" style="font-size:14px"> · ${s.rate==null?'—':s.rate+'%'} تأكيد</span>`,`أوردر · ${money(s.value)} مؤكد`);
- return `<div class="pagehead"><div class="row" style="gap:14px"><div class="av" style="width:52px;height:52px;font-size:22px">${esc(u.name[0])}</div><div><h1>${esc(uname(u.u))}</h1><p>${ROLES[u.role]} · ${u.fixed?SHIFTS[u.fixed].l:'شيفت متغير'}${u.office?' · مكتب':''} ${(u.brands||[]).map(bchip).join(' ')}</p></div></div><div class="grow"></div>
+ return `<div class="pagehead"><div class="row" style="gap:14px"><div class="av" style="width:52px;height:52px;font-size:22px">${esc(u.name[0])}</div><div><h1>${esc(uname(u.u))}</h1><p>${ROLES[u.role]}${isBoss(me)?' · '+shNm(shOf(u.u,today())):''} ${(u.brands||[]).map(bchip).join(' ')}</p></div></div><div class="grow"></div>
  <div class="row">${todayChip(u)}<button class="btn sm" data-a="uedit" data-u="${u.u}">تعديل الحساب</button><button class="btn sm" data-a="go" data-p="home">رجوع</button></div></div>
  <div class="row" style="justify-content:space-between;margin-bottom:14px"><h3 style="margin:0">ملخص ${PERIODS[p]}</h3>${periodTabs()}</div>
- <div class="grid g4" style="margin-bottom:16px">${kpi('clock',s.days,'أيام حضور')}${kpi('clock',fmtH(s.hours),'ساعات شغل')}${kpi('info',s.late,'مرات تأخير')}${wk}</div>
+ <div class="grid g4" style="margin-bottom:16px">${kpi('clock',s.days,'أيام حضور')}${kpi('clock',fmtH(s.hours),'ساعات شغل')}${isBoss(me)?kpi('info',s.late,'مرات تأخير'):''}${wk}</div>
  <div class="two"><div class="stack"><h3>${u.role==='mod'||u.role==='manager'?'أوردراتها':u.role==='designer'?'التصميمات':'الفيديوهات'} (${PERIODS[p]})</h3>${work}</div>
  <div class="card tblwrap"><div style="padding:18px 20px 6px"><h3>${ic('clock')} الحضور آخر 14 يوم</h3></div><table class="tbl"><tr><th>اليوم</th><th>الشيفت</th><th>دخل</th><th>خرج</th><th>ساعات</th><th>الحالة</th></tr>${attRows}</table></div></div>`}
 
@@ -535,13 +537,13 @@ function homeV(){if(me.role==='admin')return dashV();if(isPM(me))return pmHomeV(
   <button class="btn big" style="background:var(--sky);border-color:var(--sky);color:#fff" data-a="go" data-p="paste">${ic('paste')} سجّلي أوردر</button></div>
   <div class="row" style="margin-top:10px">${Object.keys(ST).map(s=>{const c=mine.filter(o=>o.status===s).length;return c?`<span class="chip" style="background:rgba(255,255,255,.14);color:#fff">${ST[s][0]} ${c}</span>`:''}).join('')}</div></div>
   <div class="card"><h3>${ic('bag')} العروض الشغالة على صفحاتك</h3>${offs.length?offs.map(o=>`<div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line2)"><div>${bchip(o.b)} <b>${esc(o.t)}</b><div class="mute small">${esc(o.d)}</div></div><button class="btn sm" data-a="copy" data-t="${esc(o.t+'\n'+o.d+'\n'+o.u)}">${ic('copy',14)} انسخي</button></div>`).join(''):'<div class="mute">مفيش عروض على صفحاتك</div>'}</div>
-  ${raceV()}${annV(false)}</div><div class="stack"><div class="card"><h3>صفحاتك النهارده</h3><div class="row">${br.map(bchip).join('')}</div>${a&&a.shift==='night'&&me.night?'<p class="mute small" style="margin:8px 0 0">انتي في الشيفت المسائي، فماسكة كمان صفحات الشيفت الصباحي.</p>':''}</div>
+  ${raceV()}${annV(false)}</div><div class="stack"><div class="card"><h3>صفحاتك النهارده</h3><div class="row">${br.map(bchip).join('')}</div></div>
   <button class="btn wide big" data-a="go" data-p="assistant">${ic('spark')} اسألي المساعد يكتبلك الرد</button><button class="btn wide" data-a="go" data-p="customers">${ic('search')} دوري على عميلة برقمها</button></div></div>`}
  else if(me.role==='designer'){const my=S.design.filter(d=>d.status!=='done'&&mine(d));
   body=`<div class="two"><div class="card tblwrap"><div style="padding:18px 20px 6px"><h3>${ic('pen')} طلباتك المفتوحة</h3></div>${my.length?`<table class="tbl">${my.map(d=>`<tr><td>${bl(d.b)}</td><td><b>${esc(d.title)}</b><div class="mute small">${esc(d.size||'')}</div></td><td>${dueT(d.due)}</td><td><span class="chip">${DST[d.status]}</span></td></tr>`).join('')}</table>`:'<div class="empty">مفيش طلبات</div>'}<div style="padding:14px 20px"><button class="btn pri" data-a="go" data-p="design">افتحي طلبات التصميم</button></div></div><div class="stack">${annV(false)}</div></div>`}
  else{const my=S.videos.filter(v=>v.stage!=='done'&&mine(v));
   body=`<div class="two"><div class="card tblwrap"><div style="padding:18px 20px 6px"><h3>${ic('video')} فيديوهاتك المفتوحة</h3></div>${my.length?`<table class="tbl">${my.map(v=>`<tr><td>${bl(v.b)}</td><td><b>${esc(v.title)}</b></td><td>${dueT(v.due)}</td><td><span class="chip">${VST[v.stage]}</span></td></tr>`).join('')}</table>`:'<div class="empty">مفيش فيديوهات</div>'}<div style="padding:14px 20px"><button class="btn pri" data-a="go" data-p="videos">افتحي الفيديوهات</button></div></div><div class="stack">${annV(false)}</div></div>${creatorStatsV()}`}
- return `<div class="pagehead"><div><h1>النهاردة</h1><p>${new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}${mode?' · '+MODE[mode]:''}</p></div></div>${myTasksV()}${['designer','creator'].includes(me.role)?calHomeV():''}${body}`}
+ return `<div class="pagehead"><div><h1>النهاردة</h1><p>${new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}</p></div></div>${myTasksV()}${['designer','creator'].includes(me.role)?calHomeV():''}${body}`}
 
 /* ---------- تسجيل أوردر: لصق الرسالة ---------- */
 function pasteV(){return `<div class="pagehead"><div><h1>تسجيل أوردر</h1><p>الصقي رسالة الأوردر زي ما بتبعتيها على الجروب، والسيستم يقراها ويراجعها</p></div></div>
@@ -684,7 +686,7 @@ function ceoAlerts(){const A=[],now=Date.now(),old=S.orders.filter(o=>['pending'
  const sb=S.orders.filter(shopBad).length;if(sb)A.push(['bad',`${sb} أوردر موقع حالته مااتحدثتش على Shopify`]);
  const w=S.orders.filter(o=>o.by==='web');if(w.length){const h=(now-new Date(w.reduce((m,o)=>o.ts>m?o.ts:m,'')))/36e5;if(h>24)A.push(['bad',`مفيش أوردرات نزلت من الموقع من ${Math.floor(h)} ساعة`])}
  const risky=S.orders.filter(o=>['pending','noanswer'].includes(o.status)&&custRisk(o)).length;if(risky)A.push(['warn',`${risky} أوردر مستني تأكيد لعميلات ليهم مرتجع أو استلام ضعيف`]);
- const absent=S.users.filter(u=>staff(u)&&u.active&&!u.deleted&&dayMode(u)!=='off'&&!curAtt(u)).length;if(absent)A.push(['info',`${absent} من الفريق لسه مسجلوش حضور النهارده`]);
+ const absent=S.users.filter(u=>staff(u)&&u.active&&!u.deleted&&dayMode(u)!=='off'&&!curAtt(u)).length;if(absent&&isBoss(me))A.push(['info',`${absent} من الفريق لسه مسجلوش حضور النهارده`]);
  return A}
 function ownerV(){const P=OP(),p=ui.dp||P.period||'today',b=ui.ob!==undefined?ui.ob:(P.brand||''),hr=new Date().getHours();
  const L=ordersIn(p,0,b),M=metr(L),Pv=metr(ordersIn(p,1,b)),T=metr(ordersIn('today',0,b));
@@ -805,8 +807,7 @@ function customersV(){const q=digits(ui.cq||'').replace(/\D/g,'');const os=q.len
  <form data-form="cnote" data-ph="${c.phone}" style="margin-top:10px"><textarea name="t" placeholder="اكتبي شكوى أو ملاحظة…" style="min-height:60px"></textarea><button class="btn pri sm" style="margin-top:8px">احفظي</button></form></div></div></div>`:''}`}
 
 /* ---------- الفريق ---------- */
-function teamV(){return `<div class="pagehead"><div><h1>الفريق والحضور</h1></div></div><div class="two"><div class="stack">${teamPerfV()}${attV()}</div><div class="stack">${coverageV()}
- <div class="card"><h3>نظام الشيفتات</h3><table class="tbl">${S.users.filter(u=>staff(u)&&u.active&&!u.deleted).map(u=>`<tr><td class="b">${esc(uname(u.u))}</td><td class="small">${ROLES[u.role]} · ${u.fixed?SHIFTS[u.fixed].l:'صباحي أو مسائي'}${u.office?' · مكتب':''}</td><td>${(u.brands||[]).map(bchip).join(' ')}</td></tr>`).join('')}</table><p class="mute small" style="margin:10px 0 0">الخميس مفيش تأكيد أوردرات (مفيش شحن الجمعة)، والجمعة بيتأكد الباقي.</p></div></div></div>`}
+function teamV(){return `<div class="pagehead"><div><h1>الفريق والحضور</h1></div></div><div class="two"><div class="stack">${teamPerfV()}${attV()}</div><div class="stack">${coverageV()}${isBoss(me)?`<button class="btn wide" data-a="go" data-p="shifts">${ic('clock',16)} مواعيد الشيفتات</button>`:''}</div></div>`}
 
 /* ---------- المنتجات ---------- */
 // تقسيم المنتجات: عروض وباندلات، بشرة وشفايف، شعر، جسم وريحة
@@ -942,10 +943,10 @@ function usersV(){const team=S.users.filter(u=>!u.deleted&&!u.main&&u.uid!==me.u
  <div class="row"><label style="flex:1">المنصب (للمالك، يظهر جنب اسمه)<input name="title" value="${esc(v.title||'')}" placeholder="مثلاً CEO & Founder"></label><label style="flex:1">اسم الترحيب (للمالك)<input name="greet" value="${esc(v.greet||'')}" placeholder="مثلاً الاسم اللي يظهر في الترحيب"></label></div>
  <label>${e?'باسورد جديد (سيبه فاضي لو مش هتغيره)':'الباسورد (سيبه فاضي والسيستم يعمل واحد)'}<input name="p" autocomplete="new-password" minlength="6"></label>
  <div class="row"><label style="flex:1">الدور<select name="role">${['mod','manager','designer','creator','owner',...(me.main?['admin']:[])].map(r=>`<option value="${r}" ${v.role===r?'selected':''}>${ROLES[r]}</option>`).join('')}</select></label>
- <label style="flex:1">الشيفت<select name="fixed">${[['','متغير (تختار كل يوم)'],['morning','ثابت 10 ص - 6 م'],['allday','طول اليوم']].map(([k,l])=>`<option value="${k}" ${(v.fixed||'')===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
+</div>
  <div class="small b mute" style="margin-bottom:6px">الصفحات اللي ماسكاها (للمودريتور)</div><div class="row" style="margin-bottom:10px">${Object.keys(BRANDS).map(k=>`${chk('b',k,(v.brands||[]).includes(k))}${BRANDS[k].n}</label>`).join('')}</div>
- <div class="small b mute" style="margin-bottom:6px">في الشيفت المسائي بتمسك كمان</div><div class="row" style="margin-bottom:10px">${Object.keys(BRANDS).map(k=>`${chk('nb',k,(v.night||[]).includes(k))}${BRANDS[k].n}</label>`).join('')}</div>
- <div class="row" style="margin-bottom:14px">${chk('office','1',v.office)}شغل مكتب (الحد والاتنين والأربع والخميس، التلات ريموت)</label></div>
+ <div class="small b mute" style="margin-bottom:6px">في شيفت صفحات المسائي بتمسك كمان</div><div class="row" style="margin-bottom:10px">${Object.keys(BRANDS).map(k=>`${chk('nb',k,(v.night||[]).includes(k))}${BRANDS[k].n}</label>`).join('')}</div>
+
  <div class="row"><button class="btn pri" style="flex:1">${e?'احفظ التعديل':'اعمل الحساب'}</button>${e?'<button type="button" class="btn" data-a="unew">إلغاء</button>':''}</div></form></div></div>
  <div class="card" style="margin-top:16px;max-width:760px"><h3>${ic('sheet')} شيت Pureté Team Orders ${sheetOn()?'<span class="chip ok">متربط</span>':'<span class="chip">مش متربط</span>'}</h3>
  <p class="mute small" style="margin:-4px 0 12px">التسجيل في الشيت من صفحة الأوردرات المتأكدة بالتاريخ اللي تختاره، وبعدها الحالة بتتحدث لوحدها. لينك السكريبت وكلمة السر متخزنين على السيرفر.</p>
@@ -1044,7 +1045,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.d
  if(k==='dreq'){const t=String((ui.k||{})[k]||'').trim();if(!t)return toast('اكتب الطلب الأول');if(!fd.get('to'))return toast('مفيش حساب شغال يستلم الطلب');const i=t.indexOf('\n'),title=(i<0?t:t.slice(0,i)).trim(),text=i<0?'':t.slice(i+1).trim();setKeep(k,'');S.design.push({id:Date.now(),b:brandIn(t),title,size:'',text,due:'',ts:now(),status:'new',by:me.u,to:fd.get('to'),link:'',comments:[]});save();render();toast('الطلب وصل لـ '+uname(fd.get('to')))}
  if(k==='vreq'){const t=String((ui.k||{})[k]||'').trim();if(!t)return toast('اكتب الطلب الأول');if(!fd.get('to'))return toast('مفيش حساب شغال يستلم الطلب');const i=t.indexOf('\n'),title=(i<0?t:t.slice(0,i)).trim(),text=i<0?'':t.slice(i+1).trim();setKeep(k,'');S.videos.push({id:Date.now(),b:brandIn(t),title,text,stage:'script',due:'',ts:now(),by:me.u,to:fd.get('to')});save();render();toast('الفيديو وصل لـ '+uname(fd.get('to')))}
  if(k==='newuser'){const u=fd.get('u').trim().toLowerCase(),role=fd.get('role');
-  const data={name:fd.get('name').trim(),brands:fd.getAll('b'),night:fd.getAll('nb'),code:String(fd.get('code')||'').toUpperCase(),title:String(fd.get('title')||'').trim(),greet:String(fd.get('greet')||'').trim(),fixed:fd.get('fixed')||null,office:!!fd.get('office')};
+  const data={name:fd.get('name').trim(),brands:fd.getAll('b'),night:fd.getAll('nb'),code:String(fd.get('code')||'').toUpperCase(),title:String(fd.get('title')||'').trim(),greet:String(fd.get('greet')||'').trim()};
   if(role==='mod'&&!data.brands.length)return toast('اختار صفحة واحدة على الأقل للمودريتور');
   const pw=String(fd.get('p')||'').trim();if(pw&&pw.length<6)return toast('الباسورد لازم 6 حروف على الأقل');
   const btn=f.querySelector('button.pri');if(btn)btn.disabled=true;
@@ -1203,6 +1204,31 @@ document.addEventListener('paste',e=>{if(!e.target||e.target.id!=='calPaste')ret
 const sideKeep={t:0,l:0,p:''};
 document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('side')){sideKeep.t=t.scrollTop;sideKeep.l=t.scrollLeft}},true);
 new MutationObserver(()=>{const e=document.querySelector('.side');if(!e||e._k)return;e._k=1;e.scrollTop=sideKeep.t;e.scrollLeft=sideKeep.l;if(sideKeep.p!==page){sideKeep.p=page;const n=e.querySelector('.nav.on');if(n){const a=e.getBoundingClientRect(),b=n.getBoundingClientRect();if(b.top<a.top)e.scrollTop-=a.top-b.top+20;else if(b.bottom>a.bottom)e.scrollTop+=b.bottom-a.bottom+20;if(b.left<a.left)e.scrollLeft-=a.left-b.left+20;else if(b.right>a.right)e.scrollLeft+=b.right-a.right+20}}}).observe(document.getElementById('app'),{childList:true});
+/* ---------- الشيفتات (للمدير الأساسي ومديرة المودريتورز بس) ---------- */
+const SH_D=[6,0,1,2,3,4,5],SH_DN=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+const shPeople=()=>S.users.filter(u=>staff(u)&&u.active&&!u.deleted);
+const shOpts=v=>[['','متغير'],...S.sh.types.L.map(t=>[t.id,t.n]),['off','إجازة']].map(([k,l])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`).join('');
+const shTm=t=>/^\d\d:\d\d$/.test(t||'')?new Date('2026-01-01T'+t).toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'}):'';
+async function shPut(id,data,msg){if(!isBoss(me))return false;const{error}=await sb.from('docs').upsert([{kind:'shift',id,data}]);if(error){toast('ماتحفظش: '+error.message);render();return false}applyDoc('shift',id,data);if(msg)toast(msg);return true}
+// الحضور المتسجل النهارده ياخد الشيفت الجديد علشان التأخير يتحسب صح
+async function shResnap(u){const a=curAtt({u});if(!a)return;const id=shOf(u,a.d),t=id==='off'?{id:'off',n:'إجازة'}:shType(id);if(!t)return;await shPut('a|'+u+'|'+a.in,{u,in:a.in,tid:t.id,n:t.n,from:t.from||'',to:t.to||'',g:+S.sh.types.g||0});const sh=t.night==='true'?'night':'allday';if(a.shift!==sh){a.shift=sh;save()}}
+function shiftsV(){if(!isBoss(me))return '<div class="card empty">مش متاحة</div>';const E=ui.shT,T=E||S.sh.types,P=shPeople(),X=P.flatMap(u=>Object.entries((S.sh.u[u.u]||{}).x||{}).map(([d,t])=>({u:u.u,d,t}))).filter(x=>x.d>=ymd(new Date(Date.now()-864e5))).sort((a,b)=>a.d.localeCompare(b.d));
+ return `<div class="pagehead"><div><h1>الشيفتات</h1><p>🔒 الصفحة دي والمواعيد والتأخير مابيظهروش غير للمدير الأساسي ومديرة المودريتورز</p></div></div>
+ <div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${ic('clock')} مواعيد الشيفتات</h3>${E?'':'<button class="btn pri sm" data-a="shEd">عدّل المواعيد</button>'}</div>
+ ${E?`<div style="overflow-x:auto"><table class="tbl" style="margin-top:8px"><tr><th>الاسم</th><th>من</th><th>إلى</th><th>بتمسك صفحات المسائي</th><th>يتحدد لوحده للمتغير</th><th></th></tr>${E.L.map((t,i)=>`<tr><td><input data-sh="n" data-i="${i}" value="${esc(t.n)}" style="min-width:110px"></td><td><input type="time" data-sh="from" data-i="${i}" value="${esc(t.from||'')}"></td><td><input type="time" data-sh="to" data-i="${i}" value="${esc(t.to||'')}"></td><td><input type="checkbox" data-sh="night" data-i="${i}" ${t.night==='true'?'checked':''} style="width:auto"></td><td><input type="checkbox" data-sh="auto" data-i="${i}" ${t.auto==='true'?'checked':''} style="width:auto"></td><td><button class="btn sm ghost" data-a="shDel" data-i="${i}">شيل</button></td></tr>`).join('')}</table></div><div class="row" style="margin-top:10px;gap:10px;align-items:flex-end"><button class="btn sm" data-a="shAdd">+ شيفت جديد</button><label style="margin:0">السماح قبل ما يتحسب تأخير (دقيقة)<input type="number" min="0" max="180" data-sh="g" value="${esc(T.g??15)}" style="width:110px"></label><div class="grow"></div><button class="btn pri" data-a="shSave">احفظ المواعيد</button><button class="btn" data-a="shCan">إلغاء</button></div><p class="mute small" style="margin:8px 0 0">سيب "من" فاضي لو الشيفت مالوش معاد (مابيتحسبش عليه تأخير).</p>`
+ :`<div class="row" style="gap:8px;margin-top:10px">${T.L.map(t=>`<span class="chip ${t.night==='true'?'info':'sky'}" style="font-size:13px">${esc(t.n)}${t.from?': '+shTm(t.from)+(t.to?' لـ '+shTm(t.to):''):''}</span>`).join('')}<span class="chip">سماح ${T.g??15} دقيقة</span></div>`}</div>
+ <div class="card tblwrap" style="margin-bottom:16px"><div style="padding:18px 20px 6px"><h3 style="margin:0">${ic('users')} الجدول الأسبوعي</h3><p class="mute small" style="margin:4px 0 0">أي تغيير بيتحفظ لوحده. "متغير" = بيتحدد من وقت تسجيل الحضور.</p></div><div style="overflow-x:auto"><table class="tbl"><tr><th>الاسم</th>${SH_D.map(d=>`<th>${SH_DN[d]}</th>`).join('')}<th>كل الأيام</th></tr>${P.map(u=>{const w=(S.sh.u[u.u]||{}).w||[];return `<tr><td class="b" style="white-space:nowrap">${esc(uname(u.u))}</td>${SH_D.map(d=>`<td style="padding:6px 4px"><select data-shw="${u.u}" data-d="${d}" style="min-width:92px;padding:6px 8px;margin:0">${shOpts(w[d]||'')}</select></td>`).join('')}<td style="padding:6px 4px"><select data-shw="${u.u}" data-d="all" style="min-width:92px;padding:6px 8px;margin:0"><option value="-">اختار…</option>${shOpts('-')}</select></td></tr>`}).join('')}</table></div></div>
+ <div class="card"><h3>تغيير يوم معين</h3><div class="row" style="gap:10px;align-items:flex-end"><label style="margin:0">مين<select id="shxU">${P.map(u=>`<option value="${u.u}" ${ui.shxu===u.u?'selected':''}>${esc(uname(u.u))}</option>`).join('')}</select></label><label style="margin:0">اليوم<input type="date" id="shxD" value="${ui.shxd||today()}"></label><label style="margin:0">الشيفت<select id="shxT">${shOpts(ui.shxt||'')}</select></label><button class="btn pri" data-a="shX">احفظ</button></div>
+ ${X.map(x=>`<div class="row trow" style="justify-content:space-between"><div><b>${esc(uname(x.u))}</b> · ${fullD(x.d)} · <span class="chip ${x.t==='off'?'':'sky'}">${esc(shNm(x.t))}</span></div><button class="btn sm ghost" data-a="shXd" data-u="${x.u}" data-d="${x.d}">شيل</button></div>`).join('')||'<p class="mute small" style="margin:10px 0 0">مفيش تغييرات جاية</p>'}</div>`}
+PAGES.shifts=shiftsV;
+Object.assign(A,{shEd:()=>{ui.shT=JSON.parse(JSON.stringify(S.sh.types));render()},shCan:()=>{ui.shT=null;render()},shAdd:()=>{ui.shT.L.push({id:'s'+Date.now().toString(36),n:'شيفت جديد',from:'',to:''});render()},
+ shDel:el=>{const t=ui.shT.L[+el.dataset.i],n=shPeople().filter(u=>{const c=S.sh.u[u.u]||{};return (c.w||[]).includes(t.id)||Object.values(c.x||{}).includes(t.id)}).map(u=>uname(u.u));if(n.length)return toast('الشيفت ده عند: '+n.join('، ')+'. غيّره في الجدول الأول');ui.shT.L.splice(+el.dataset.i,1);render()},
+ shSave:async()=>{const t=ui.shT;t.L.forEach(x=>x.n=String(x.n||'').trim());if(t.L.some(x=>!x.n))return toast('فيه شيفت من غير اسم');if(t.L.some(x=>x.to&&!x.from))return toast('اكتب "من" للشيفت اللي ليه "إلى"');t.g=Math.min(180,Math.max(0,+t.g||0));if(await shPut('types',t,'المواعيد اتحفظت ✓')){ui.shT=null;for(const u of shPeople())await shResnap(u.u);render()}},
+ shX:async()=>{const u=$('#shxU').value,d=$('#shxD').value,t=$('#shxT').value;if(!d)return toast('اختار اليوم');if(!t)return toast('اختار الشيفت');const c=S.sh.u[u]||{u,w:['','','','','','',''],x:{}};if(await shPut('u|'+u,{...c,x:{...(c.x||{}),[d]:t}},'اتحفظ ✓')){if(d===today())await shResnap(u);render()}},
+ shXd:async el=>{const{u,d}=el.dataset,c=S.sh.u[u],x={...c.x};delete x[d];if(await shPut('u|'+u,{...c,x},'اتشال ✓')){if(d===today())await shResnap(u);render()}}});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.sh;if(!k||!ui.shT)return;if(k==='g')ui.shT.g=t.value;else ui.shT.L[+t.dataset.i][k]=t.type==='checkbox'?(t.checked?'true':''):t.value});
+document.addEventListener('change',async e=>{const t=e.target;if(t.id==='shxU')ui.shxu=t.value;else if(t.id==='shxD')ui.shxd=t.value;else if(t.id==='shxT')ui.shxt=t.value;
+ const u=t.dataset&&t.dataset.shw;if(!u||t.value==='-')return;const c=S.sh.u[u]||{u,x:{}},w=[0,1,2,3,4,5,6].map(i=>(c.w||[])[i]||'');if(t.dataset.d==='all')w.fill(t.value);else w[+t.dataset.d]=t.value;t.blur();if(await shPut('u|'+u,{...c,u,w},'اتحفظ ✓')){await shResnap(u);render()}});
 /* ---------- منافسة الفريق ---------- */
 const isPM=u=>!!u&&u.role==='owner'&&((S.cfg.flags||{}).pm||[]).includes(u.u);
 const credOf=o=>o.cr||o.by;
@@ -1256,8 +1282,8 @@ Object.assign(A,{hgEdit:el=>{const x=HGUIDE[ui.hge=+el.dataset.i];setKeep('hg_t'
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612010200';let verNew='';
-const verBusy=()=>!!(dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
+const APPVER='202612010300';let verNew='';
+const verBusy=()=>!!(dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
 async function verCheck(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;if(!/^\d+$/.test(String(v))||+v<=+APPVER)return;verNew=String(v);verBar();if(!verBusy()&&sessionStorage.verTry!==verNew)verGo()}catch(e){}}
