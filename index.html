@@ -242,7 +242,7 @@ function checks(o){const W=[];
  if(!o.order)W.push(['bad','مفيش منتجات']);
  if(!o.brand)W.push(['bad','البراند مش واضح: اختاريه']);
  if(o.pm&&o.pm!=='cod'){if(!(+o.pa>0))W.push(['bad','اكتبي المبلغ اللي اتحوّل']);else if(+o.pa>(+o.total||0))W.push(['bad','المبلغ المحوّل أكبر من الإجمالي']);if(!o._file)W.push(['warn','لسه مرفعتيش سكرين التحويل (تقدري ترفعيه بعدين من صفحة الأوردر)'])}
- else if(me&&me.role==='mod'&&!activeBrands(me).includes(o.brand))W.push(['warn',`${BRANDS[o.brand].n} مش من صفحاتك النهارده`]);
+ if(me&&me.role==='mod'&&BRANDS[o.brand]&&!activeBrands(me).includes(o.brand))W.push(['warn',`${BRANDS[o.brand].n} مش من صفحاتك النهارده`]);
  if(o.order&&o.count!==''&&countItems(o.order)!==+o.count)W.push(['warn',`عدد المنتجات مكتوب ${o.count} بس الأوردر فيه ${countItems(o.order)}`]);
  if(o.amount!==''&&o.total!==''&&(+o.amount)+(+o.delivery||0)!==+o.total)W.push(['bad',`الحساب مش مظبوط: ${o.amount} + ${o.delivery||0} شحن = ${(+o.amount)+(+o.delivery||0)} مش ${o.total}`]);
  if(o.amount==='')W.push(['bad','مفيش مبلغ']);
@@ -530,10 +530,23 @@ function homeV(){if(me.role==='admin')return dashV();if(me.role==='owner')return
 /* ---------- تسجيل أوردر: لصق الرسالة ---------- */
 function pasteV(){return `<div class="pagehead"><div><h1>تسجيل أوردر</h1><p>الصقي رسالة الأوردر زي ما بتبعتيها على الجروب، والسيستم يقراها ويسجلها في الشيت</p></div></div>${workDateV()}
  <div class="two"><div class="card"><textarea class="paste" id="pasteBox" placeholder="الصقي الرسالة هنا… تقدري تلصقي أكتر من أوردر مرة واحدة">${esc(ui.pt||'')}</textarea>
+ <div id="prePay">${prePayV()}</div>
  <div class="row" style="margin-top:12px"><button class="btn pri" data-a="parse">${ic('check',16)} اقرا الأوردر</button></div></div>
  <div class="card"><h3>${ic('info')} الرسالة لازم يكون فيها</h3><div class="small" style="line-height:2">البراند والصفحة (أول سطرين)<br>الاسم · رقم الهاتف · العنوان<br>الاوردر · عدد المنتجات<br>المبلغ · الشحن · الاجمالي<br>وحرفك في الآخر</div>
  <div class="note" style="margin-top:12px">${ic('spark',16)}<span>السيستم بيراجع الحساب وعدد القطع والرقم، وبيقولك لو العميلة عندها أوردر النهارده أو مرتجع قبل كده.</span></div></div></div>
  <div id="parsed" style="margin-top:18px">${parsedV()}</div>`}
+// الدفع بيتختار قبل القراءة. لو الرسالة فيها أكتر من أوردر، كل أوردر ليه دفعه في كارته
+const boxO=()=>parsed.find(o=>o._box);
+const boxReset=()=>{ui.bm='';ui.ba='';ui.bf=null;ui.bt=0;ui.bph=''};
+function boxTotal(){const b=boxO();if(b)return +b.total||0;const L=ui.pt&&ui.pt.trim()?parseOrders(ui.pt):[];return L.length===1?+L[0].total||0:0}
+const boxCod=()=>{const t=boxTotal();return t?Math.max(0,t-(ui.bm&&ui.bm!=='cod'?+ui.ba||0:0)):''};
+function prePayV(){if(parsed.length&&!boxO())return '<div class="note small" style="margin-top:12px">فيه أكتر من أوردر: اختاري الدفع لكل أوردر في كارته تحت</div>';const m=ui.bm||'cod',on=m!=='cod';
+ return `<div class="fg" style="margin-top:12px"><label class="${on?'':'w2'}">الدفع<select id="bm">${Object.entries(PAYM).map(([k,l])=>`<option value="${k}" ${m===k?'selected':''}>${l}</option>`).join('')}</select></label>${on?`<label>المبلغ المحوّل<input id="ba" type="number" min="1" value="${esc(ui.ba??'')}"></label><label>المطلوب عند الاستلام<input id="bc" value="${boxCod()}" disabled></label><label>سكرين التحويل<input type="file" accept="image/*" id="bf"><span class="small ${ui.bf?'':'mute'}">${ui.bf?'✓ '+esc(ui.bf.name):'اختاري الصورة'}</span></label>`:''}</div>`}
+function boxSync(redraw){const b=boxO();if(b){b.pm=ui.bm||'cod';b.pa=b.pm==='cod'?'':ui.ba;b._file=b.pm==='cod'?null:ui.bf||null;if(redraw){const p=window.scrollY;$('#parsed').innerHTML=parsedV();scrollTo(0,p)}}const c=$('#bc');if(c)c.value=boxCod()}
+const boxDraw=()=>{const e=$('#prePay');if(e)e.innerHTML=prePayV()};
+// الرسالة اتغيرت: عميلة تانية تبدأ بدفع جديد، ولو مكتوب فيها تحويل الخانات بتتملي لوحدها
+function boxText(){const L=ui.pt.trim()?parseOrders(ui.pt):[],ph=L.length===1&&/^01\d{9}$/.test(L[0].phone)?L[0].phone:'',k=JSON.stringify([ui.bm||'cod',ui.ba||'',!!ui.bf]);if(!ui.pt.trim()||(ph&&ui.bph&&ph!==ui.bph))boxReset();if(ph)ui.bph=ph;
+ if(!ui.bt&&L.length===1){ui.bm=L[0].pm;ui.ba=L[0].pa}if(k!==JSON.stringify([ui.bm||'cod',ui.ba||'',!!ui.bf]))boxDraw();const c=$('#bc');if(c)c.value=boxCod()}
 function parsedV(){if(!parsed.length)return '';const brands=me.role==='mod'?activeBrands(me):Object.keys(BRANDS);
  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 style="margin:0">لقيت ${parsed.length} أوردر · راجعي وعدّلي لو في حاجة</h3>${parsed.length>1?`<button class="btn okb" data-a="saveAll">سجّلي الكل</button>`:''}</div>`+
  parsed.map((o,i)=>{const W=checks(o),bad=W.some(w=>w[0]==='bad');const f=(k,l,cls='',type='text')=>`<label class="${cls}">${l}<input data-pi="${i}" data-k="${k}" value="${esc(o[k])}" type="${type}" ${['phone','phone2'].includes(k)?'dir="ltr" style="text-align:right"':''}></label>`;
@@ -545,12 +558,12 @@ function parsedV(){if(!parsed.length)return '';const brands=me.role==='mod'?acti
  ${f('order','الأوردر','w4')}${f('count','عدد المنتجات','','number')}${f('amount','المبلغ','','number')}${f('delivery','الشحن','','number')}${f('total','الإجمالي','','number')}
  <label>البراند<select data-pi="${i}" data-k="brand"><option value="">اختاري…</option>${[...new Set([...brands,...(o.brand?[o.brand]:[])])].map(b=>`<option value="${b}" ${o.brand===b?'selected':''}>${BRANDS[b].n}</option>`).join('')}</select></label>
  <label>الصفحة<select data-pi="${i}" data-k="src">${['',...SOURCES.map(s=>s[0])].map(s=>`<option ${o.src===s?'selected':''}>${s}</option>`).join('')}</select></label>${f('notes','ملاحظات للشحن','w2')}
- <label>الدفع<select data-pi="${i}" data-k="pm">${Object.entries(PAYM).map(([k,l])=>`<option value="${k}" ${(o.pm||'cod')===k?'selected':''}>${l}</option>`).join('')}</select></label>
- ${o.pm&&o.pm!=='cod'?`${f('pa','المبلغ المحوّل','','number')}<label>المطلوب عند الاستلام<input value="${Math.max(0,(+o.total||0)-(+o.pa||0))}" disabled></label><label class="w2">سكرين التحويل<input type="file" accept="image/*" data-pf="${i}"><span class="small ${o._file?'':'mute'}">${o._file?'✓ '+esc(o._file.name):'اختاري الصورة'}</span></label>`:''}</div>
+ ${o._box?`<div class="w4 small" style="margin-bottom:6px">💳 الدفع: <b>${PAYM[o.pm||'cod']}</b>${o.pm&&o.pm!=='cod'?` ${money(o.pa||0)} · عند الاستلام <b>${money(Math.max(0,(+o.total||0)-(+o.pa||0)))}</b>${o._file?' · ✓ السكرين':''}`:''} <span class="mute">(بيتغير من فوق)</span></div>`:`<label>الدفع<select data-pi="${i}" data-k="pm">${Object.entries(PAYM).map(([k,l])=>`<option value="${k}" ${(o.pm||'cod')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+ ${o.pm&&o.pm!=='cod'?`${f('pa','المبلغ المحوّل','','number')}<label>المطلوب عند الاستلام<input value="${Math.max(0,(+o.total||0)-(+o.pa||0))}" disabled></label><label class="w2">سكرين التحويل<input type="file" accept="image/*" data-pf="${i}"><span class="small ${o._file?'':'mute'}">${o._file?'✓ '+esc(o._file.name):'اختاري الصورة'}</span></label>`:''}`}</div>
  <div class="row" style="justify-content:flex-end;margin-top:4px"><button class="btn ghost sm" data-a="drop" data-i="${i}">شيلي</button><button class="btn ${bad?'':'okb'}" data-a="saveOne" data-i="${i}" ${bad?'disabled style="opacity:.5;cursor:not-allowed"':''}>${ic('check',16)} سجّلي الأوردر</button></div></div></div>`}).join('')}
 function saveParsed(o,id){const ts=new Date().toISOString();const rec={id,ts,rdate:S.cfg.workDate,by:me.u,brand:o.brand,src:o.src,name:o.name.trim(),phone:o.phone,phone2:o.phone2||'',gov:o.gov,city:o.city,addr:o.addr,order:o.order,count:+o.count||countItems(o.order),amount:+o.amount||0,delivery:+o.delivery||0,total:+o.total||((+o.amount||0)+(+o.delivery||0)),notes:o.notes||'',status:'pending',log:[{ts,by:me.u,txt:'سجلت الأوردر'}]};
  if(o.pm&&o.pm!=='cod'&&+o.pa>0)rec.pay={m:o.pm,amt:+o.pa,st:'review',by:me.u,ts};
- S.orders.push(rec);if(o._file&&rec.pay)setTimeout(()=>upPay(rec,o._file),300);return rec}
+ S.orders.push(rec);if(o._box){boxReset();ui.pt=''}if(o._file&&rec.pay)setTimeout(()=>upPay(rec,o._file),300);return rec}
 
 /* ---------- الأوردرات ---------- */
 function orderRow(o,acts){return `<tr><td><a href="#" class="b" data-a="order" data-id="${o.id}">#${o.id}</a><div class="mute small">${dt(o.ts)} · ${tm(o.ts)}</div></td>
@@ -925,8 +938,8 @@ const A={
  checkin:el=>{S.att.push({u:me.u,d:today(),in:now(),out:null,shift:el.dataset.s});save();page='home';render();toast('اتسجل بداية الشيفت ✓')},
  checkout:()=>{if(!confirm('تنهي الشيفت دلوقتي؟'))return;curAtt(me).out=now();save();render();toast('اتسجل نهاية الشيفت')},
  copy:el=>copy(el.dataset.t),
- parse:()=>{ui.pt=$('#pasteBox').value;if(!ui.pt.trim())return toast('الصقي رسالة الأوردر الأول');parsed=parseOrders(ui.pt);if(!parsed.length)toast('مقدرتش ألاقي أوردر في الرسالة');$('#parsed').innerHTML=parsedV();$('#parsed').scrollIntoView({behavior:'smooth',block:'start'})},
- drop:el=>{parsed.splice(+el.dataset.i,1);$('#parsed').innerHTML=parsedV()},
+ parse:()=>{ui.pt=$('#pasteBox').value;if(!ui.pt.trim())return toast('الصقي رسالة الأوردر الأول');{const L=parseOrders(ui.pt);if(L.length===1){boxText();if(ui.bm&&ui.bm!=='cod'&&!(+ui.ba>0))return toast('اكتبي المبلغ اللي اتحوّل');if(ui.bm&&ui.bm!=='cod'&&+L[0].total>0&&+ui.ba>+L[0].total)return toast('المبلغ المحوّل أكبر من الإجمالي');L[0]._box=1}else if(L.length>1&&ui.bt)toast('فيه أكتر من أوردر: اختاري الدفع لكل أوردر في كارته');parsed=L;boxSync();boxDraw()}if(!parsed.length)toast('مقدرتش ألاقي أوردر في الرسالة');$('#parsed').innerHTML=parsedV();$('#parsed').scrollIntoView({behavior:'smooth',block:'start'})},
+ drop:el=>{parsed.splice(+el.dataset.i,1);$('#parsed').innerHTML=parsedV();boxDraw()},
  saveOne:async el=>{if(ui.saving)return;if(!S.cfg.workDate)return toast('الإدارة لسه محددتش يوم التسجيل');const i=+el.dataset.i,o=parsed[i];if(checks(o).some(w=>w[0]==='bad'))return toast('صلّحي الأخطاء الحمرا الأول');ui.saving=1;el.disabled=true;
   try{const[id]=await newIds(1);const rec=saveParsed(o,id);parsed.splice(parsed.indexOf(o),1);save();if(!parsed.length){ui.pt='';render()}else $('#parsed').innerHTML=parsedV();toast('الأوردر اتسجل #'+id+' ✓')}catch(e){el.disabled=false;toast(e.message)}finally{ui.saving=0}},
  saveAll:async el=>{if(ui.saving)return;if(!S.cfg.workDate)return toast('الإدارة لسه محددتش يوم التسجيل');const ok=parsed.filter(o=>!checks(o).some(w=>w[0]==='bad'));if(!ok.length)return toast('صلّحي الأخطاء الحمرا الأول');ui.saving=1;el.disabled=true;
@@ -1012,10 +1025,13 @@ function onField(e){const t=e.target;
  if(t.dataset.pf!==undefined&&e.type==='change'){const o=parsed[+t.dataset.pf];if(o){o._file=t.files[0]||null;const pos=window.scrollY;$('#parsed').innerHTML=parsedV();scrollTo(0,pos)}return}
  if(t.dataset.payup&&e.type==='change'){const o=S.orders.find(x=>String(x.id)===t.dataset.payup);if(o&&t.files[0])upPay(o,t.files[0]);return}
  if(t.id==='sd'&&e.type==='change'){ui.sd=t.value;render();return}
- if(t.id==='pasteBox'){ui.pt=t.value;return}
+ if(t.id==='pasteBox'){ui.pt=t.value;boxText();return}
+ if(t.id==='bm'){if(e.type!=='change')return;ui.bm=t.value;ui.bt=1;if(ui.bm==='cod'){ui.ba='';ui.bf=null}boxDraw();boxSync(1);return}
+ if(t.id==='ba'){ui.ba=t.value===''?'':+t.value;ui.bt=1;boxSync(e.type==='change');return}
+ if(t.id==='bf'){if(e.type==='change'){ui.bf=t.files[0]||null;ui.bt=1;boxDraw();boxSync(1)}return}
  if(t.id==='cq2'){ui.cq2=t.value;if(e.type==='change'){render();const i=$('#cq2');if(i)i.focus()}return}
  if(t.dataset.pi!==undefined){const o=parsed[+t.dataset.pi],k=t.dataset.k;if(!o)return;o[k]=['count','amount','delivery','total','pa'].includes(k)?(t.value===''?'':+t.value):(k==='phone'||k==='phone2'?digits(t.value).replace(/\D/g,''):t.value);
-  if(e.type==='change'||t.tagName==='SELECT'){const pos=window.scrollY;$('#parsed').innerHTML=parsedV();scrollTo(0,pos)}}}
+  if(e.type==='change'||t.tagName==='SELECT'){const pos=window.scrollY;$('#parsed').innerHTML=parsedV();scrollTo(0,pos);const c=$('#bc');if(c)c.value=boxCod()}}}
 document.addEventListener('input',onField);document.addEventListener('change',onField);
 setInterval(()=>{const c=$('#clock');if(c)c.textContent=new Date().toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'})},20000);
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&me){me=null;render()}});
