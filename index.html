@@ -285,7 +285,7 @@ function applyDoc(kind,id,d){
  else if(kind==='cal')upsertBy(S.cal,'id',d);
  else if(kind==='note'){const {ph,...n}=d,l=(S.notes[ph]=S.notes[ph]||[]);const i=l.findIndex(x=>x.ts===n.ts&&x.by===n.by);if(i>=0)l[i]=n;else{l.push(n);l.sort((a,b)=>a.ts.localeCompare(b.ts))}}
  else if(kind==='ann'){const i=S.ann.findIndex(a=>a.ts===d.ts&&a.by===d.by);if(i>=0)S.ann[i]=d;else{S.ann.push(d);S.ann.sort((a,b)=>a.ts.localeCompare(b.ts))}}
- else if(kind==='cfg'){if(id==='main')S.cfg.workDate=d.workDate||'';else if(id==='flags')S.cfg.flags=d||{};else if(id==='catalog'){PRODUCTS=d.products||[];OFFERS=d.offers||[];KB=d.kb||{};READY=d.ready||[];AI_RULES=d.airules||'';MOD_EN=d.moden||{}}else if(id==='aiuse')S.cfg.aiUse=d}
+ else if(kind==='cfg'){if(id==='main')S.cfg.workDate=d.workDate||'';else if(id==='flags')S.cfg.flags=d||{};else if(id==='guide')HGUIDE=(d&&d.sections)||[];else if(id==='catalog'){PRODUCTS=d.products||[];OFFERS=d.offers||[];KB=d.kb||{};READY=d.ready||[];AI_RULES=d.airules||'';MOD_EN=d.moden||{}}else if(id==='aiuse')S.cfg.aiUse=d}
  else if(kind==='kb')S.kb={rules:'',brands:{},...d};
  SNAP.set(kind+'|'+id,stable(kind==='kb'?S.kb:d))}
 const memberUser=m=>({...(m.data||{}),u:m.u,uid:m.uid,role:m.role,active:m.active,deleted:m.deleted});
@@ -394,7 +394,7 @@ function findOrders(q){q=digits(String(q||'')).trim().replace(/^#/,'');if(!q)ret
  return S.orders.filter(o=>{const id=String(o.id).toLowerCase();return id===l||id==='s'+n||id===n})}
 
 /* ================= الحضور والصلاحيات ================= */
-let me=null,page='home',parsed=[],ui={};
+let me=null,page='home',parsed=[],ui={},HGUIDE=[];
 function curAtt(u){const l=S.att.filter(a=>a.u===u.u).sort((x,y)=>y.in.localeCompare(x.in))[0];if(!l)return null;if(!l.out&&Date.now()-new Date(l.in)<14*36e5)return l;if(l.d===today())return l;return null}
 const onShift=u=>{const a=curAtt(u);return a&&!a.out};
 function dayMode(u){if(!u.office)return null;const d=new Date().getDay();return OFF_DAYS.includes(d)?'off':REMOTE_DAYS.includes(d)?'remote':'office'}
@@ -412,12 +412,12 @@ const OKS=['confirmed','shipped','delivered'];
 
 /* ================= القائمة ================= */
 function navItems(u){const pend=S.orders.filter(o=>o.status==='pending'||o.status==='noanswer').length;const rev=S.design.filter(d=>d.status==='review').length;
- const N={home:[u.role==='admin'?'لوحة التحكم':'النهاردة','home'],paste:['تسجيل أوردر','paste'],myorders:['أوردراتي','list'],confirm:['تأكيد الأوردرات','check',pend],shipping:['الشحن','truck'],sheet:['شيت الأوردرات','sheet'],customers:['العملاء','search'],team:['الفريق والحضور','users'],design:['طلبات التصميم','pen',u.role==='admin'?rev:S.design.filter(d=>d.status==='new').length],videos:['الفيديوهات','video'],catalog:['المنتجات والعروض','box'],assistant:['المساعد الذكي','spark'],users:['الحسابات','lock'],oorders:['الأوردرات','list'],ship:['شحنات بوسطة','truck'],ceo:['لوحة الإدارة','sheet'],osettings:['إعداداتي','lock'],aikb:['تعليمات المساعد','pen'],tasks:['تاسكات النهارده','check',isOwner()?0:tlive().filter(t=>(isMgr(u)||t.to===u.u)&&t.day<=today()&&!tdone(t)).length],cal:['كالندر المحتوى','sheet']};
- const G={admin:[['',['home','ceo']],['الأوردرات',['paste','myorders','confirm','shipping','ship','sheet','customers']],['الفريق',['tasks','cal','team','design','videos']],['المعلومات',['catalog','assistant','aikb']],['الإعدادات',['users']]],
-  manager:[['',['home']],['الأوردرات',['paste','confirm','shipping','ship','sheet','customers']],['الفريق',['tasks','cal','team','design']],['المعلومات',['catalog','assistant']]],
-  mod:[['',['home','tasks']],['الأوردرات',['paste','myorders',...(canConfirm(u)?['confirm']:[]),'ship','customers']],['المعلومات',['catalog','assistant']]],
-  owner:[['',['home']],['المتابعة',['oorders','ship','team','tasks','cal','catalog']],['',['osettings']]],
-  designer:[['',['home','tasks','cal','design']],['المعلومات',['catalog','assistant']]],creator:[['',['home','tasks','cal','videos']],['المعلومات',['catalog','assistant']]]}[u.role];
+ const N={home:[u.role==='admin'?'لوحة التحكم':'النهاردة','home'],paste:['تسجيل أوردر','paste'],myorders:['أوردراتي','list'],confirm:['تأكيد الأوردرات','check',pend],shipping:['الشحن','truck'],sheet:['شيت الأوردرات','sheet'],customers:['العملاء','search'],team:['الفريق والحضور','users'],design:['طلبات التصميم','pen',u.role==='admin'?rev:S.design.filter(d=>d.status==='new').length],videos:['الفيديوهات','video'],catalog:['المنتجات والعروض','box'],assistant:['المساعد الذكي','spark'],users:['الحسابات','lock'],oorders:['الأوردرات','list'],ship:['شحنات بوسطة','truck'],ceo:['لوحة الإدارة','sheet'],osettings:['إعداداتي','lock'],aikb:['تعليمات المساعد','pen'],help:['تعليمات','info'],tasks:['تاسكات النهارده','check',isOwner()?0:tlive().filter(t=>(isMgr(u)||t.to===u.u)&&t.day<=today()&&!tdone(t)).length],cal:['كالندر المحتوى','sheet']};
+ const G={admin:[['',['home','ceo']],['الأوردرات',['paste','myorders','confirm','shipping','ship','sheet','customers']],['الفريق',['tasks','cal','team','design','videos']],['المعلومات',['catalog','assistant','aikb']],['الإعدادات',['help','users']]],
+  manager:[['',['home']],['الأوردرات',['paste','confirm','shipping','ship','sheet','customers']],['الفريق',['tasks','cal','team','design']],['المعلومات',['catalog','assistant','help']]],
+  mod:[['',['home','tasks']],['الأوردرات',['paste','myorders',...(canConfirm(u)?['confirm']:[]),'ship','customers']],['المعلومات',['catalog','assistant','help']]],
+  owner:[['',['home']],['المتابعة',['oorders','ship','team','tasks','cal','catalog']],['',['help','osettings']]],
+  designer:[['',['home','tasks','cal','design']],['المعلومات',['catalog','assistant','help']]],creator:[['',['home','tasks','cal','videos']],['المعلومات',['catalog','assistant','help']]]}[u.role];
  return G.map(([t,ids])=>({t,items:ids.map(id=>({id,l:N[id][0],i:N[id][1],c:N[id][2]}))}))}
 
 /* ================= الهيكل ================= */
@@ -438,7 +438,7 @@ function loginV(){
  return `<div class="auth"><div class="authcard" style="max-width:420px"><img src="${LOGO}" alt="Pureté Pharmaceutical">
  <h1 style="margin-top:18px">دخول فريق بيوريتيه</h1><p class="mute" style="margin:2px 0 16px">اكتبي اسم الدخول والباسورد اللي استلمتيهم من الإدارة</p>
  <form data-form="login"><label>اسم الدخول<input name="u" autocomplete="username" autocapitalize="off" dir="ltr" required></label><label>الباسورد<input name="p" type="password" autocomplete="current-password" required></label>
- <button class="btn pri wide big" ${ui.busy?"disabled":""}>${ui.busy?"بيدخل…":"دخول"}</button></form></div></div>`}
+ <button class="btn pri wide big" ${ui.busy?"disabled":""}>${ui.busy?"بيدخل…":"دخول"}</button></form><p class="mute small" style="text-align:center;margin:14px 0 0">نسيتي الباسورد؟ كلمي الإدارة وهتعملك واحد جديد في دقيقة</p></div></div>`}
 
 function gateV(){const mode=dayMode(me),fx=me.fixed?SHIFTS[me.fixed]:null;
  const btns=fx?`<button class="btn pri big wide" style="margin-top:18px" data-a="checkin" data-s="${me.fixed}">ابدأ الشيفت</button>`:
@@ -1182,6 +1182,27 @@ document.addEventListener('paste',e=>{if(!e.target||e.target.id!=='calPaste')ret
 const sideKeep={t:0,l:0,p:''};
 document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('side')){sideKeep.t=t.scrollTop;sideKeep.l=t.scrollLeft}},true);
 new MutationObserver(()=>{const e=document.querySelector('.side');if(!e||e._k)return;e._k=1;e.scrollTop=sideKeep.t;e.scrollLeft=sideKeep.l;if(sideKeep.p!==page){sideKeep.p=page;const n=e.querySelector('.nav.on');if(n){const a=e.getBoundingClientRect(),b=n.getBoundingClientRect();if(b.top<a.top)e.scrollTop-=a.top-b.top+20;else if(b.bottom>a.bottom)e.scrollTop+=b.bottom-a.bottom+20;if(b.left<a.left)e.scrollLeft-=a.left-b.left+20;else if(b.right>a.right)e.scrollLeft+=b.right-a.right+20}}}).observe(document.getElementById('app'),{childList:true});
+/* ---------- التعليمات ---------- */
+function helpGuideV(){const adm=me.role==='admin',q=norm(ui.hgq||''),L=HGUIDE.map((x,i)=>({...x,i})).filter(x=>adm||!x.r||!x.r.length||x.r.includes(me.role)).filter(x=>!q||norm(x.t+' '+x.x).includes(q));
+ return `<div class="pagehead"><div><h1>تعليمات</h1><p>السيستم بيعمل إيه وبيشتغل إزاي، خطوة بخطوة</p></div><div class="grow"></div><input id="hgq" placeholder="دوري في التعليمات…" value="${esc(ui.hgq||'')}" style="width:220px">${adm?'<button class="btn" data-a="hgNew">+ قسم جديد</button>':''}</div>`+
+ (L.map(x=>ui.hge===x.i&&adm?`<div class="card" style="margin-bottom:12px;border-color:var(--sky)"><label>العنوان<input data-keep="hg_t" value="${keep('hg_t')}"></label><label>الكلام<textarea data-keep="hg_x" style="min-height:240px">${keep('hg_x')}</textarea></label><div class="row" style="gap:12px;margin:6px 0">${Object.keys(ROLES).filter(r=>r!=='admin').map(r=>`<label class="row" style="gap:5px;margin:0"><input type="checkbox" class="hgr" value="${r}" ${!x.r||!x.r.length||x.r.includes(r)?'checked':''} style="width:auto;margin:0">${ROLES[r]}</label>`).join('')}</div><div class="row"><button class="btn pri" data-a="hgSave">احفظ</button><button class="btn" data-a="hgCan">إلغاء</button><div class="grow"></div><button class="btn ghost" data-a="hgDel">شيل القسم</button></div></div>`
+ :`<details class="card hgd" data-t="${esc(x.t)}" style="margin-bottom:10px" ${q||(ui.hgo||{})[x.t]?'open':''}><summary style="cursor:pointer;font-weight:800;font-size:15.5px">${esc(x.t)}</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;line-height:1.95">${esc(x.x)}</div>${adm?`<div class="row" style="margin-top:10px"><span class="mute small">${x.r&&x.r.length?'بيظهر لـ '+x.r.map(r=>ROLES[r]||'المديرين بس').join('، '):'بيظهر للكل'}</span><div class="grow"></div><button class="btn sm ghost" data-a="hgEdit" data-i="${x.i}">تعديل</button></div>`:''}</details>`).join('')||'<div class="card empty">مفيش نتيجة</div>')}
+PAGES.help=helpGuideV;
+async function hgPut(L,msg){const{error}=await sb.from('docs').upsert({kind:'cfg',id:'guide',data:{sections:L}});if(error)return toast('ماتحفظش: '+error.message);HGUIDE=L;ui.hge=null;render();toast(msg)}
+Object.assign(A,{hgEdit:el=>{const x=HGUIDE[ui.hge=+el.dataset.i];setKeep('hg_t',x.t);setKeep('hg_x',x.x);render()},hgCan:()=>{ui.hge=null;setKeep('hg_t','');setKeep('hg_x','');render()},
+ hgNew:()=>{ui.hgq='';hgPut([...HGUIDE,{t:'قسم جديد',x:'',r:['manager']}],'اتضاف في الآخر، دوس تعديل')},
+ hgDel:()=>{if(confirm('تشيل القسم ده من التعليمات؟')){const i=ui.hge;A.hgCan();hgPut(HGUIDE.filter((_,j)=>j!==i),'القسم اتشال')}},
+ hgSave:()=>{const t=String(ui.k.hg_t||'').trim(),x=String(ui.k.hg_x||'').trim(),r=[...document.querySelectorAll('.hgr:checked')].map(e=>e.value),all=document.querySelectorAll('.hgr').length;if(!t||!x)return toast('اكتب العنوان والكلام');const i=ui.hge;if(!r.length)r.push('__admin');setKeep('hg_t','');setKeep('hg_x','');hgPut(HGUIDE.map((s,j)=>j===i?{t,x,r:r.length===all?[]:r}:s),'اتحفظ ✓')}});
+document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
+document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
+/* ---------- النسخة الجديدة توصل لوحدها ---------- */
+const APPVER='202611302350';let verNew='';
+const verBusy=()=>!!(dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
+function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
+function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
+async function verCheck(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;if(!/^\d+$/.test(String(v))||+v<=+APPVER)return;verNew=String(v);verBar();if(!verBusy()&&sessionStorage.verTry!==verNew)verGo()}catch(e){}}
+setTimeout(verCheck,4000);setInterval(verCheck,180000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
+try{if(sessionStorage.verPage){page=sessionStorage.verPage;sessionStorage.removeItem('verPage')}}catch(e){}
 boot();
 </script>
 </body>
