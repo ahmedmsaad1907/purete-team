@@ -79,6 +79,10 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--sky3);border-col
 .ann{border-right:3px solid var(--sky);padding:2px 12px;margin-bottom:12px}
 .ann .m{font-size:11.5px;color:var(--mute)}
 .ann.me{border-right-color:var(--navy)}
+.whybg{position:fixed;inset:0;background:rgba(15,30,55,.45);display:flex;align-items:center;justify-content:center;z-index:90;padding:16px}
+.whybg .card{width:100%;max-width:420px;max-height:92vh;overflow:auto}
+.whybg .wo{display:flex;align-items:center;gap:8px;padding:7px 0;margin:0;font-weight:600;cursor:pointer}
+.whybg .wo input{width:auto;margin:0}
 .chat{display:flex;flex-direction:column-reverse;max-height:340px;overflow-y:auto}
 .chat .ann{flex:none}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
@@ -204,6 +208,15 @@ const U=u=>S.users.find(x=>x.u===u);
 const uname=u=>{const x=U(u);if(!x)return u;return x.name+(x.u.startsWith('shahd')?(x.role==='designer'?' (ديزاين)':' (كونتنت)'):'')};
 const bchip=b=>BRANDS[b]?`<span class="chip"><span class="bdot" style="background:${BRANDS[b].c}"></span>${BRANDS[b].n}</span>`:'<span class="chip bad">براند مش معروف</span>';
 const stchip=s=>`<span class="chip ${ST[s][1]}">${ST[s][0]}</span>`;
+const WHY_C=['غيرت رأيها','السعر غالي','الشحن غالي','طلبت بالغلط','أوردر مكرر','رقم غلط','المنتج مش متوفر'];
+const whyKey=x=>WHY_C.find(w=>x===w||x.startsWith(w+' - '))||x;
+// بيرجع السبب، أو null لو رجعت في كلامها. مفيش إلغاء من غير سبب
+function askWhy(o){return new Promise(done=>{const d=document.createElement('div');d.className='whybg';
+ d.innerHTML=`<div class="card" role="dialog" aria-label="سبب الإلغاء"><h3>أوردر #${esc(o.id)} اتلغى ليه؟</h3>${[...WHY_C,'سبب تاني'].map((w,i)=>`<label class="wo"><input type="radio" name="whyr" value="${i}"> ${w}</label>`).join('')}<textarea class="wx" maxlength="200" placeholder="تفاصيل (لازم تتكتب لو سبب تاني)" style="min-height:60px;margin-top:8px"></textarea><div class="wl bad we" style="display:none;margin-top:8px"></div><div class="row" style="margin-top:12px;gap:8px"><button type="button" class="btn pri wy">الغي الأوردر</button><button type="button" class="btn wn">رجوع</button></div></div>`;
+ const end=v=>{d.remove();removeEventListener('keydown',esck);done(v)},esck=e=>{if(e.key==='Escape')end(null)},err=m=>{const e=d.querySelector('.we');e.textContent=m;e.style.display=''};
+ d.querySelector('.wn').onclick=()=>end(null);addEventListener('keydown',esck);
+ d.querySelector('.wy').onclick=()=>{const r=d.querySelector('input[name=whyr]:checked'),x=d.querySelector('.wx').value.trim();if(!r)return err('اختاري السبب الأول');const w=WHY_C[+r.value];if(!w&&!x)return err('اكتبي السبب');end(w?w+(x?' - '+x:''):x)};
+ document.body.appendChild(d);d.querySelector('input').focus()})}
 function toast(m){document.querySelectorAll('.toast').forEach(t=>t.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2400)}
 function copy(txt,msg){navigator.clipboard.writeText(txt).then(()=>toast(msg||'اتنسخ ✓'),()=>toast('مقدرتش أنسخ'))}
 
@@ -258,7 +271,7 @@ function checks(o){const W=[];
  if(!o.order)W.push(['bad','مفيش منتجات']);
  if(!o.brand)W.push(['bad',o.btie?'المنتجات من كذا براند بنفس العدد: اختاري البراند':'البراند مش واضح: اختاريه']);
  if(o.bauto&&o.bauto===o.brand)W.push(['warn',`البراند مش مكتوب في الرسالة، اتحدد من المنتجات: ${BRANDS[o.brand].n}. راجعيه`]);
- if(o.pm&&o.pm!=='cod'){if(!(+o.pa>0))W.push(['bad','اكتبي المبلغ اللي اتحوّل']);else if(+o.pa>(+o.total||0))W.push(['bad','المبلغ المحوّل أكبر من الإجمالي']);if(!o._file)W.push(['warn','لسه مرفعتيش سكرين التحويل (تقدري ترفعيه بعدين من صفحة الأوردر)'])}
+ if(o.pm&&o.pm!=='cod'){if(!(+o.pa>0))W.push(['bad','اكتبي المبلغ اللي اتحوّل']);else if(+o.pa>(+o.total||0))W.push(['bad','المبلغ المحوّل أكبر من الإجمالي']);if(!o._file)W.push(['bad','ارفعي سكرين التحويل: الأوردر الأونلاين مش بيتسجل من غيره'])}
  if(me&&me.role==='mod'&&BRANDS[o.brand]&&!activeBrands(me).includes(o.brand))W.push(['warn',`${BRANDS[o.brand].n} مش من صفحاتك النهارده`]);
  if(o.order&&o.count!==''&&countItems(o.order)!==+o.count)W.push(['warn',`عدد المنتجات مكتوب ${o.count} بس الأوردر فيه ${countItems(o.order)}`]);
  if(o.amount!==''&&o.total!==''&&(+o.amount)+(+o.delivery||0)!==+o.total)W.push(['bad',`الحساب مش مظبوط: ${o.amount} + ${o.delivery||0} شحن = ${(+o.amount)+(+o.delivery||0)} مش ${o.total}`]);
@@ -269,7 +282,8 @@ function checks(o){const W=[];
  if(o.count!==''&&!(Number.isInteger(+o.count)&&+o.count>=1))W.push(['bad','عدد المنتجات لازم يكون رقم صحيح 1 أو أكتر']);
  const dup=S.orders.find(x=>x.phone===o.phone&&dayOf(x.ts)===today()&&x.status!=='cancelled');if(dup&&o.phone)W.push(['warn',`الرقم ده عنده أوردر النهارده (#${dup.id} مع ${uname(dup.by)})`]);
  const prev=S.orders.filter(x=>x.phone===o.phone&&['returned','cancelled'].includes(x.status)).length;if(prev&&o.phone)W.push(['warn',`العميلة دي عندها ${prev} أوردر مرتجع/ملغي قبل كده`]);
- if(me&&o.code&&me.code&&o.code!==me.code)W.push(['warn',`الحرف في آخر الرسالة ${o.code} مش حرفك (${me.code})`]);
+ if(me&&o.code&&me.code&&o.code!==me.code)W.push(['warn',`الحرف في آخر الرسالة ${o.code} مش حرفك (${me.code})`+(isMgr(me)?(codeMod(o)?` · هيتسجل باسم ${uname(codeMod(o).u)}`:' · مش حرف حد من الفريق، هيتسجل باسمك'):'')]);
+ if(me&&!me.code&&codeMod(o))W.push(['warn',`هيتسجل باسم ${uname(codeMod(o).u)} (حرف ${o.code})`]);
  return W}
 
 /* ================= البيانات (Supabase) ================= */
@@ -393,9 +407,12 @@ function shrinkImg(file){return new Promise((res,rej)=>{const r=new FileReader()
  const draw=(mx,q)=>{const s=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)};
  res({big:draw(1400,.72).split(',')[1],thumb:draw(420,.55)})};im.src=r.result};r.readAsDataURL(file)})}
 async function upPay(o,file){if(!file)return;if(!/^image\//.test(file.type))return toast('ارفعي صورة (سكرين)');toast('بيرفع السكرين…');
- try{const{big,thumb}=await shrinkImg(file);o.pay={m:'wallet',amt:'',...(o.pay||{}),thumb,url:'',st:'review',by:me.u,ts:now()};o.log.push({ts:now(),by:me.u,txt:'رفعت سكرين التحويل'});save();render();
-  const r=await fn('sheet',{action:'upload',day:rdateOf(o),name:`#${o.id} - ${o.name} - ${paidOf(o)||''} - ${PAYM_EN[o.pay.m]}.jpg`,b64:big});o.pay.url=r.url;save();render();toast('السكرين اتحفظ على درايف ✓')}
- catch(e){save();render();toast('السكرين اتحفظ هنا بس مااترفعش على درايف: '+e.message)}}
+ try{const{big,thumb}=await shrinkImg(file);o=S.orders.find(x=>String(x.id)===String(o.id))||o;o.pay={m:'wallet',amt:'',...(o.pay||{}),thumb,url:'',st:'review',by:me.u,ts:now()};o.log.push({ts:now(),by:me.u,txt:'رفعت سكرين التحويل'});save();render();await upDrive(o.id,big)}
+ catch(e){toast('مقدرتش أقرا السكرين: '+e.message)}}
+// النسخة الكبيرة على درايف. بنجيب الأوردر من جديد بعد الرفع لأن التحديث اللحظي بيبدل نسخته
+async function upDrive(id,big){const g=()=>S.orders.find(x=>String(x.id)===String(id));let o=g();if(!o||!o.pay)return;const th=o.pay.thumb;
+ try{const r=await fn('sheet',{action:'upload',day:rdateOf(o),name:`#${o.id} - ${o.name} - ${paidOf(o)||''} - ${PAYM_EN[o.pay.m]}.jpg`,b64:big});o=g();if(o&&o.pay&&o.pay.thumb===th){o.pay.url=r.url;save();renderSoon()}toast('السكرين اتحفظ على درايف ✓')}
+ catch(e){toast('السكرين اتحفظ هنا بس مااترفعش على درايف: '+e.message)}}
 function payCardV(L,title){const P=L.filter(o=>paidOf(o)>0),sum=P.reduce((s,o)=>s+paidOf(o),0),rev=S.orders.filter(o=>needRev(o)&&(o.pay.st||'review')==='review'&&!['cancelled'].includes(o.status)).length;
  const by=m=>{const x=P.filter(o=>o.pay.m===m);return[x.length,x.reduce((s,o)=>s+paidOf(o),0)]};
  return `<div class="card"><h3>💳 ${title||'المدفوع أونلاين'}</h3><div class="row" style="justify-content:space-between;margin-bottom:8px"><div><div style="font-size:26px;font-weight:800;color:var(--navy)">${money(sum)}</div><div class="mute small">${P.length} أوردر مدفوع أونلاين</div></div>${rev?`<span class="chip warn">${rev} تحويل مستني مراجعة</span>`:'<span class="chip ok">مفيش تحويلات مستنية</span>'}</div>
@@ -584,19 +601,21 @@ function parsedV(){if(!parsed.length)return '';const brands=me.role==='mod'?acti
  ${o._box?`<div class="w4 small" style="margin-bottom:6px">💳 الدفع: <b>${PAYM[o.pm||'cod']}</b>${o.pm&&o.pm!=='cod'?` ${money(o.pa||0)} · عند الاستلام <b>${money(Math.max(0,(+o.total||0)-(+o.pa||0)))}</b>${o._file?' · ✓ السكرين':''}`:''} <span class="mute">(بيتغير من فوق)</span></div>`:`<label>الدفع<select data-pi="${i}" data-k="pm">${Object.entries(PAYM).map(([k,l])=>`<option value="${k}" ${(o.pm||'cod')===k?'selected':''}>${l}</option>`).join('')}</select></label>
  ${o.pm&&o.pm!=='cod'?`${f('pa','المبلغ المحوّل','','number')}<label>المطلوب عند الاستلام<input value="${Math.max(0,(+o.total||0)-(+o.pa||0))}" disabled></label><label class="w2">سكرين التحويل<input type="file" accept="image/*" data-pf="${i}"><span class="small ${o._file?'':'mute'}">${o._file?'✓ '+esc(o._file.name):'اختاري الصورة'}</span></label>`:''}`}</div>
  <div class="row" style="justify-content:flex-end;margin-top:4px"><button class="btn ghost sm" data-a="drop" data-i="${i}">شيلي</button><button class="btn ${bad?'':'okb'}" data-a="saveOne" data-i="${i}" ${bad?'disabled style="opacity:.5;cursor:not-allowed"':''}>${ic('check',16)} سجّلي الأوردر</button></div></div></div>`}).join('')}
-function saveParsed(o,id){const ts=new Date().toISOString();const rec={id,ts,rdate:'',by:me.u,brand:o.brand,src:o.src,name:o.name.trim(),phone:o.phone,phone2:o.phone2||'',gov:o.gov,city:o.city,addr:o.addr,order:o.order,count:+o.count||countItems(o.order),amount:+o.amount||0,delivery:+o.delivery||0,total:+o.total||((+o.amount||0)+(+o.delivery||0)),notes:o.notes||'',status:'pending',log:[{ts,by:me.u,txt:'سجلت الأوردر'}]};
- if(isMgr(me)&&o.code){const c=S.users.find(u=>u.role==='mod'&&u.active&&!u.deleted&&u.code===o.code);if(c&&c.u!==me.u)rec.cr=c.u}
- if(o.pm&&o.pm!=='cod'&&+o.pa>0)rec.pay={m:o.pm,amt:+o.pa,st:'review',by:me.u,ts};
- S.orders.push(rec);if(o._box){boxReset();ui.pt=''}if(o._file&&rec.pay)setTimeout(()=>upPay(rec,o._file),300);return rec}
+const codeMod=o=>me&&isMgr(me)&&o.code&&o.code!==me.code?S.users.find(u=>u.role==='mod'&&u.active&&!u.deleted&&u.code===o.code):null;
+function saveParsed(o,id){const ts=new Date().toISOString(),cm=codeMod(o);const rec={id,ts,rdate:'',by:cm?cm.u:me.u,brand:o.brand,src:o.src,name:o.name.trim(),phone:o.phone,phone2:o.phone2||'',gov:o.gov,city:o.city,addr:o.addr,order:o.order,count:+o.count||countItems(o.order),amount:+o.amount||0,delivery:+o.delivery||0,total:+o.total||((+o.amount||0)+(+o.delivery||0)),notes:o.notes||'',status:'pending',log:[{ts,by:me.u,txt:'سجلت الأوردر'+(cm?' باسم '+uname(cm.u):'')}]};if(cm)rec.reg=me.u;
+ const im=o._img;if(o.pm&&o.pm!=='cod'){if(!(+o.pa>0)||!im)throw new Error('ارفعي سكرين التحويل الأول');rec.pay={m:o.pm,amt:+o.pa,st:'review',by:me.u,ts,thumb:im.thumb,url:''}}
+ S.orders.push(rec);if(o._box){boxReset();ui.pt=''}if(rec.pay)setTimeout(()=>upDrive(rec.id,im.big),300);return rec}
+async function prepShots(L){for(const o of L)if(o.pm&&o.pm!=='cod'){if(!o._file||!/^image\//.test(o._file.type))throw new Error('ارفعي صورة سكرين التحويل الأول');if(o._imgF!==o._file){o._img=await shrinkImg(o._file);o._imgF=o._file}}}
 
 /* ---------- الأوردرات ---------- */
 const recLead=o=>page!=='shipping'?'':o.sheet?`<div class="chip sky" style="margin-bottom:4px">${dayName(rdateOf(o))}</div>`:`<button class="tick ${(ui.rx||{})[o.id]?'':'on'}" data-a="recTick" data-id="${o.id}" aria-label="اختار" style="margin-inline-end:8px">${(ui.rx||{})[o.id]?'':'✓'}</button>`;
+const whyRow=o=>o.reason&&['cancelled','returned'].includes(o.status)?`<div class="mute small" style="margin-top:4px;max-width:190px;overflow-wrap:anywhere">${esc(isOwner()?String(o.reason).replace(/[0-9٠-٩]{5,}/g,''):o.reason)}</div>`:'';
 function orderRow(o,acts){return `<tr><td style="min-width:120px">${recLead(o)}<a href="#" class="b" data-a="order" data-id="${o.id}">#${o.id}</a><div class="mute small">${dt(o.ts)} · ${tm(o.ts)}</div></td>
  <td>${isOwner()?`<b>${esc(String(o.name||'').split(' ')[0])}</b><div class="small mute" dir="ltr" style="text-align:right">${maskPh(o.phone)}</div>`:`<b>${esc(o.name)}</b><div class="small" dir="ltr" style="text-align:right"><a href="tel:${o.phone}">${o.phone}</a></div><div class="small"><a href="https://wa.me/2${o.phone}" target="_blank">واتساب</a></div>`}${['pending','noanswer'].includes(o.status)?riskChip(o):''}</td>
  <td style="min-width:160px">${esc(o.city)}<div class="mute small">${esc(GOVAR[o.gov]||'')}</div></td>
  <td style="min-width:220px">${bchip(o.brand)}<div class="small" style="margin-top:4px">${esc(o.order)}</div><div class="mute small">${o.count} قطعة${o.notes?' · 📝 '+esc(o.notes):''}</div></td>
  <td class="money"><b>${money(o.total)}</b><div class="mute small">${money(o.amount)} + ${money(o.delivery)} شحن</div>${payChip(o)}</td>
- <td>${esc(uname(o.by))}<div class="mute small">${esc(o.src)}</div></td><td>${stchip(o.status)}${sheetOn()&&page!=='shipping'&&!o.sheet&&SHEETABLE.includes(o.status)?'<div class="chip warn" style="margin-top:4px">لسه مااتسجلش في الشيت</div>':''}</td>${acts?`<td><div class="row" style="gap:6px;flex-wrap:nowrap">${acts(o)}</div></td>`:''}</tr>`}
+ <td>${esc(uname(o.by))}${o.reg&&o.reg!==o.by?`<div class="mute small">كتبته ${esc(uname(o.reg))}</div>`:''}<div class="mute small">${esc(o.src)}</div></td><td>${stchip(o.status)}${whyRow(o)}${sheetOn()&&page!=='shipping'&&!o.sheet&&SHEETABLE.includes(o.status)?'<div class="chip warn" style="margin-top:4px">لسه مااتسجلش في الشيت</div>':''}</td>${acts?`<td><div class="row" style="gap:6px;flex-wrap:nowrap">${acts(o)}</div></td>`:''}</tr>`}
 // صفحة تفاصيل الأوردر: كل بياناته وتاريخه وأزرار حالته
 function orderActs(o){const conf=canConfirm(me)&&(wday()!==NO_CONFIRM_DAY||me.role==='admin'),b=(s,l,c='')=>`<button class="btn ${c} sm" data-a="st" data-id="${o.id}" data-s="${s}">${l}</button>`;
  if(['pending','noanswer'].includes(o.status))return conf?b('confirmed','اتأكد','okb')+b('noanswer','مبتردش')+b('cancelled','إلغاء'):'';
@@ -663,7 +682,7 @@ function payBoxV(o){const p=o.pay||{m:'cod'},paid=paidOf(o),canEdit=!['cancelled
  ${paid?`<div class="row" style="margin-top:10px;align-items:flex-start;gap:12px">${p.thumb?`<a href="${esc(p.url||p.thumb)}" target="_blank"><img src="${p.thumb}" alt="سكرين التحويل" style="max-height:220px;max-width:160px;border-radius:10px;border:1px solid var(--line)"></a>`:'<span class="chip warn">لسه مفيش سكرين</span>'}
  <div class="stack" style="gap:6px">${p.url?`<a class="btn sm" href="${esc(p.url)}" target="_blank">افتح على درايف</a>`:p.thumb?'<span class="mute small">لسه مااترفعش على درايف</span>':''}${canEdit?`<label class="btn sm" style="cursor:pointer">${p.thumb?'غيّر السكرين':'ارفعي السكرين'}<input type="file" accept="image/*" data-payup="${esc(o.id)}" style="display:none"></label>`:''}
  ${canConfirm(me)&&(p.st||'review')!=='ok'?`<button class="btn okb sm" data-a="payRev" data-ok="1" data-id="${esc(o.id)}">التحويل وصل ✓</button>${(p.st||'review')!=='bad'?`<button class="btn sm" data-a="payRev" data-ok="0" data-id="${esc(o.id)}">مش موجود ✕</button>`:''}`:''}</div></div>`:''}
- ${canEdit?`<div class="row" style="margin-top:12px;gap:8px;align-items:flex-end"><label>غيّر الدفع<select id="payM">${Object.entries(PAYM).map(([k,l])=>`<option value="${k}" ${(p.m||'cod')===k?'selected':''}>${l}</option>`).join('')}</select></label><label>المبلغ المحوّل<input id="payA" type="number" value="${paid||''}" style="width:110px"></label><button class="btn sm" data-a="paySet" data-id="${esc(o.id)}">احفظ</button></div>`:''}</div>`}
+ ${canEdit?`<div class="row" style="margin-top:12px;gap:8px;align-items:flex-end"><label>غيّر الدفع<select id="payM">${Object.entries(PAYM).map(([k,l])=>`<option value="${k}" ${(p.m||'cod')===k?'selected':''}>${l}</option>`).join('')}</select></label><label>المبلغ المحوّل<input id="payA" type="number" value="${paid||''}" style="width:110px"></label>${p.thumb?'':'<label>سكرين التحويل<input type="file" accept="image/*" id="payF"></label>'}<button class="btn sm" data-a="paySet" data-id="${esc(o.id)}">احفظ</button></div>`:''}</div>`}
 
 // المالك بيشوف الأوردر من غير موبايل ولا عنوان ومن غير أي زرار تعديل
 function orderOwnerV(o){const row=(k,v)=>v===''||v==null?'':`<tr><td class="mute" style="width:130px">${k}</td><td>${v}</td></tr>`;
@@ -720,6 +739,7 @@ function ownerV(){const P=OP(),p=ui.dp||P.period||'today',b=ui.ob!==undefined?ui
  <div class="grid g3" style="margin-bottom:16px"><div class="card"><h3>${ic('bag')} أكتر المنتجات طلبًا</h3>${barsV(Object.entries(prod).sort((a,c)=>c[1]-a[1]).slice(0,7).map(([n,q])=>[esc(n),q]))}</div>
  <div class="card"><h3>${ic('users')} الأوردرات جاية منين</h3>${barsV(Object.entries(src).sort((a,c)=>c[1]-a[1]).map(([n,q])=>[esc(n),q,M.n?Math.round(q/M.n*100)+'%':'']))}</div>
  <div class="card"><h3>${ic('truck')} أكتر المحافظات</h3>${barsV(Object.entries(gov).sort((a,c)=>c[1]-a[1]).slice(0,7).map(([g,q])=>[esc(GOVAR[g]||g),q]))}</div></div>
+ ${whyV(L.map(o=>({s:o.status,r:String(o.reason||'').replace(/[0-9٠-٩]{5,}/g,'')})))}
  <div class="two"><div class="card"><h3>${ic('clock')} الأوردرات بتيجي إمتى</h3><div style="display:flex;align-items:flex-end;gap:2px;height:90px;direction:ltr">${hrs.map((v,h)=>`<div title="${h}:00 · ${v} أوردر" style="flex:1;height:${Math.round(v/hmx*100)}%;min-height:2px;background:${h===peak&&v?'var(--navy)':'var(--sky)'};opacity:${v?1:.25};border-radius:3px 3px 0 0"></div>`).join('')}</div><div class="row mute small" style="justify-content:space-between;direction:ltr;margin-top:4px"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div>${M.n?`<p class="small" style="margin:10px 0 0">أكتر ساعة فيها أوردرات: <b>${peak}:00 لـ ${peak+1}:00</b></p>`:''}</div>
  ${annV(true)}</div>`}
 // كل أوردرات الفترة للإدارة (من غير أرقام أو عناوين العملاء)
@@ -976,9 +996,9 @@ const A={
  parse:()=>{ui.pt=$('#pasteBox').value;if(!ui.pt.trim())return toast('الصقي رسالة الأوردر الأول');{const L=parseOrders(ui.pt);if(L.length===1){boxText();if(ui.bm&&ui.bm!=='cod'&&!(+ui.ba>0))return toast('اكتبي المبلغ اللي اتحوّل');if(ui.bm&&ui.bm!=='cod'&&+L[0].total>0&&+ui.ba>+L[0].total)return toast('المبلغ المحوّل أكبر من الإجمالي');L[0]._box=1}else if(L.length>1&&ui.bt)toast('فيه أكتر من أوردر: اختاري الدفع لكل أوردر في كارته');parsed=L;boxSync();boxDraw()}if(!parsed.length)toast('مقدرتش ألاقي أوردر في الرسالة');$('#parsed').innerHTML=parsedV();$('#parsed').scrollIntoView({behavior:'smooth',block:'start'})},
  drop:el=>{parsed.splice(+el.dataset.i,1);$('#parsed').innerHTML=parsedV();boxDraw()},
  saveOne:async el=>{if(ui.saving)return;const i=+el.dataset.i,o=parsed[i];if(checks(o).some(w=>w[0]==='bad'))return toast('صلّحي الأخطاء الحمرا الأول');ui.saving=1;el.disabled=true;
-  try{const[id]=await newIds(1);const rec=saveParsed(o,id);parsed.splice(parsed.indexOf(o),1);save();if(!parsed.length){ui.pt='';render()}else $('#parsed').innerHTML=parsedV();toast('الأوردر اتسجل #'+id+' ✓')}catch(e){el.disabled=false;toast(e.message)}finally{ui.saving=0}},
+  try{await prepShots([o]);const[id]=await newIds(1);const rec=saveParsed(o,id);parsed.splice(parsed.indexOf(o),1);save();if(!parsed.length){ui.pt='';render()}else $('#parsed').innerHTML=parsedV();toast('الأوردر اتسجل #'+id+' ✓')}catch(e){el.disabled=false;toast(e.message)}finally{ui.saving=0}},
  saveAll:async el=>{if(ui.saving)return;const ok=parsed.filter(o=>!checks(o).some(w=>w[0]==='bad'));if(!ok.length)return toast('صلّحي الأخطاء الحمرا الأول');ui.saving=1;el.disabled=true;
-  try{const ids=await newIds(ok.length),recs=ok.map((o,j)=>saveParsed(o,ids[j]));parsed=parsed.filter(o=>!ok.includes(o));save();if(!parsed.length)ui.pt='';render();toast('اتسجل '+ok.length+' أوردر'+(parsed.length?' · فاضل '+parsed.length+' فيهم أخطاء':''))}catch(e){el.disabled=false;toast(e.message)}finally{ui.saving=0}},
+  try{await prepShots(ok);const ids=await newIds(ok.length),recs=ok.map((o,j)=>saveParsed(o,ids[j]));parsed=parsed.filter(o=>!ok.includes(o));save();if(!parsed.length)ui.pt='';render();toast('اتسجل '+ok.length+' أوردر'+(parsed.length?' · فاضل '+parsed.length+' فيهم أخطاء':''))}catch(e){el.disabled=false;toast(e.message)}finally{ui.saving=0}},
  bload:async()=>{const B=ui.bs=ui.bs||{};B.loading=1;B.err='';render();try{const r=await fn('bosta-sync',{action:'list',q:B.q||'',page:B.page||1});B.rows=r.rows}catch(e){B.err='مقدرتش أجيب من بوسطة: '+e.message;B.rows=null}B.loading=0;if(page==='ship')render()},
  bpage:el=>{const B=ui.bs=ui.bs||{};B.page=Math.max(1,(B.page||1)+(+el.dataset.d));B.rows=null;A.bload();scrollTo(0,0)},
  bclear:()=>{ui.bs={};A.bload()},
@@ -988,13 +1008,14 @@ const A={
  payRev:el=>{const o=S.orders.find(x=>String(x.id)===el.dataset.id),ok=el.dataset.ok==='1';if(!o||!o.pay)return;
   if(!ok&&!confirm('التحويل مش موجود؟ الأوردر هيفضل مستني لحد ما يتحل (تقدري تخليه كاش من صفحة الأوردر)'))return;
   o.pay.st=ok?'ok':'bad';o.pay.vby=me.u;o.pay.vts=now();o.log.push({ts:now(),by:me.u,txt:ok?'راجعت التحويل: وصل ✓':'راجعت التحويل: مش موجود ✕'});save();if(o.sheet)sendStatus(o);render();toast(ok?'التحويل اتأكد ✓ تقدري تأكدي الأوردر':'اتعلم إن التحويل مش موجود')},
- paySet:el=>{const o=S.orders.find(x=>String(x.id)===el.dataset.id);if(!o)return;const m=$('#payM').value,a=+$('#payA').value||0;
+ paySet:async el=>{let o=S.orders.find(x=>String(x.id)===el.dataset.id);if(!o)return;const m=$('#payM').value,a=+$('#payA').value||0;
   if(m!=='cod'&&!(a>0))return toast('اكتبي المبلغ اللي اتحوّل');if(a>(+o.total||0))return toast('المبلغ أكبر من الإجمالي');
-  o.pay=m==='cod'?{m:'cod'}:{...(o.pay||{}),m,amt:a,st:(o.pay&&o.pay.m===m&&+o.pay.amt===a&&o.pay.st)||'review',by:(o.pay&&o.pay.by)||me.u,ts:(o.pay&&o.pay.ts)||now()};
-  o.log.push({ts:now(),by:me.u,txt:m==='cod'?'الدفع: كاش عند الاستلام':`الدفع: ${PAYM[m]} ${a} · عند الاستلام ${codOf(o)}`});save();if(o.sheet)sendStatus(o);render();toast('اتحفظ ✓')},
- st:el=>{const o=S.orders.find(x=>x.id==el.dataset.id),s=el.dataset.s;let why='';
+  let im=null;if(m!=='cod'&&!(o.pay&&o.pay.thumb)){const pf=$('#payF'),fl=pf&&pf.files[0];if(!fl||!/^image\//.test(fl.type))return toast('ارفعي سكرين التحويل الأول');try{im=await shrinkImg(fl)}catch(e){return toast(e.message)}o=S.orders.find(x=>String(x.id)===el.dataset.id);if(!o)return}
+  o.pay=m==='cod'?{m:'cod'}:{...(o.pay||{}),...(im?{thumb:im.thumb,url:''}:{}),m,amt:a,st:(o.pay&&o.pay.m===m&&+o.pay.amt===a&&o.pay.st)||'review',by:(o.pay&&o.pay.by)||me.u,ts:(o.pay&&o.pay.ts)||now()};
+  o.log.push({ts:now(),by:me.u,txt:m==='cod'?'الدفع: كاش عند الاستلام':`الدفع: ${PAYM[m]} ${a} · عند الاستلام ${codOf(o)}`});save();if(o.sheet)sendStatus(o);render();toast('اتحفظ ✓');if(im)upDrive(o.id,im.big)},
+ st:async el=>{let o=S.orders.find(x=>x.id==el.dataset.id);const s=el.dataset.s,id=el.dataset.id;let why='';if(!o)return;
   if(s==='confirmed'&&needRev(o))return toast('الأوردر ده مدفوع أونلاين: راجعي التحويل الأول ودوسي "التحويل وصل ✓"');
-  if(s==='cancelled'||s==='returned'){const r=prompt('السبب؟ (اختياري)');if(r===null)return;why=r.trim()}
+  if(s==='cancelled'||s==='returned'){if(document.querySelector('.whybg'))return;const was=o.status,r=await askWhy(o);if(r===null)return;why=r;o=S.orders.find(x=>x.id==id);if(!o||o.status!==was)return toast('حالة الأوردر اتغيرت وانتي بتختاري السبب: راجعيه الأول')}
   o.status=s;o.reason=why;o.log.push({ts:now(),by:me.u,txt:ST[s][0]+(why?': '+why:'')});if(why)(S.notes[o.phone]=S.notes[o.phone]||[]).push({ts:now(),by:me.u,txt:`أوردر #${o.id} ${ST[s][0]}: ${why}`});
   save();shopSoon(o);if(o.sheet)sendStatus(o);render();toast(s==='confirmed'&&!o.sheet?`#${o.id} اتأكد ✓ نزل في الأوردرات المتأكدة`:`#${o.id}: ${ST[s][0]}`)},
  shopRetry:async el=>{ui.busy=1;try{const r=await fn('shopify-sync',{id:el.dataset.id});const x=(r.synced||[])[0];toast(!x?'متحدث أصلاً ✓':x.ok?'اتحدث على Shopify ✓':'لسه فيه مشكلة: '+x.err)}catch(e){toast(e.message)}ui.busy=0;render()},
@@ -1254,7 +1275,7 @@ function raceV(){const p=ui.lbp||'week',k=ui.lbs||'ok',L=raceRows(p).sort((a,b)=
 // المنتجات: اتطلب / اتقفل / اتلغى / مرتجع (بعدد القطع)
 function prodRows(L){const R={};L.forEach(o=>String(o.o||'').split(/\s*\+\s*|\n|،|, | \| /).forEach(it=>{const t=it.trim(),m=t.match(/^(\d{1,2})\s*[x×]?\s*(.+)$/i),q=m?+m[1]||1:1,nm=(m?m[2]:t).trim();if(!nm)return;const r=R[norm(nm)]=R[norm(nm)]||{n:nm,b:o.b,q:0,ok:0,x:0,r:0};r.q+=q;if(OKS.includes(o.s))r.ok+=q;else if(o.s==='cancelled')r.x+=q;else if(o.s==='returned')r.r+=q}));return Object.values(R).sort((a,b)=>b.q-a.q)}
 const prodTblV=R=>`<div class="card tblwrap" style="margin-bottom:16px"><div style="padding:18px 20px 6px"><h3 style="margin:0">${ic('box')} أكتر المنتجات طلبًا</h3></div>${R.length?`<div style="overflow-x:auto"><table class="tbl"><tr><th>المنتج</th><th>اتطلب</th><th>اتقفل</th><th>اتلغى</th><th>مرتجع</th></tr>${R.slice(0,15).map(r=>`<tr><td>${BRANDS[r.b]?bchip(r.b):''} <b>${esc(r.n)}</b></td><td class="b">${r.q}</td><td>${r.ok}</td><td>${r.x}</td><td style="${r.r?'color:var(--bad);font-weight:800':''}">${r.r}</td></tr>`).join('')}</table></div>`:'<div class="empty">مفيش أوردرات في الفترة دي</div>'}</div>`;
-const whyV=L=>{const C={};L.filter(o=>['cancelled','returned'].includes(o.s)).forEach(o=>{const t=String(o.r||'').trim()||'من غير سبب مكتوب';C[t]=(C[t]||0)+1});return `<div class="card" style="margin-bottom:16px"><h3>${ic('info')} ليه الأوردرات بتتلغي أو بترجع</h3>${barsV(Object.entries(C).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([t,n])=>[esc(t),n]))||'<div class="mute">مفيش إلغاء ولا مرتجع في الفترة دي</div>'}</div>`};
+const whyV=L=>{const C={};L.filter(o=>['cancelled','returned'].includes(o.s)).forEach(o=>{const t=whyKey(String(o.r||'').trim())||'من غير سبب مكتوب';C[t]=(C[t]||0)+1});const all=Object.values(C).reduce((a,n)=>a+n,0);return `<div class="card" style="margin-bottom:16px"><h3>${ic('info')} ليه الأوردرات بتتلغي أو بترجع</h3>${barsV(Object.entries(C).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([t,n])=>[esc(t),n,Math.round(n/all*100)+'%']))||'<div class="mute">مفيش إلغاء ولا مرتجع في الفترة دي</div>'}</div>`};
 const brTabs=b=>`<div class="tabs"><button class="tab ${!b?'on':''}" data-a="ob" data-b="">كل البراندات</button>${Object.keys(BRANDS).map(k=>`<button class="tab ${b===k?'on':''}" data-a="ob" data-b="${k}">${BRANDS[k].n}</button>`).join('')}</div>`;
 function pmHomeV(){const p=ui.dp||'week',b=ui.ob||'',L=ordersIn(p,0,b),M=metr(L),Pv=metr(ordersIn(p,1,b)),P=L.map(o=>({b:o.brand,o:o.order,s:o.status,r:String(o.reason||'').replace(/[0-9٠-٩]{5,}/g,'')})),hr=new Date().getHours();ui.dp=p;
  const by={};ordersIn(p,0,'').forEach(o=>(by[o.brand||'']=by[o.brand||'']||[]).push(o));
@@ -1288,8 +1309,8 @@ Object.assign(A,{hgEdit:el=>{const x=HGUIDE[ui.hge=+el.dataset.i];setKeep('hg_t'
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612012000';let verNew='';
-const verBusy=()=>!!(dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
+const APPVER='202612012200';let verNew='';
+const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
 async function verCheck(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;if(!/^\d+$/.test(String(v))||+v<=+APPVER)return;verNew=String(v);verBar();if(!verBusy()&&sessionStorage.verTry!==verNew)verGo()}catch(e){}}
