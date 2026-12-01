@@ -185,7 +185,7 @@ const GOVAR=Object.fromEntries(GOV.map(g=>[g[0],g[1]]));
 // المنتجات والعروض وتعليمات المساعد متخزنة في قاعدة البيانات (بتتحمل بعد الدخول بس)
 let PRODUCTS=[],OFFERS=[],KB={},READY=[],AI_RULES='',MOD_EN={};
 
-const ROLES={owner:'الإدارة',admin:'مدير (كل الصلاحيات)',manager:'مديرة المودريتورز',mod:'مودريتور',designer:'ديزاينر',creator:'كونتنت كرييتور'};
+const ROLES={owner:'الإدارة',admin:'مدير (كل الصلاحيات)',manager:'منجر',mod:'مودريتور',designer:'ديزاينر',creator:'كونتنت كرييتور'};
 
 // الخميس مفيش تأكيد أوردرات (مفيش شحن الجمعة)، والجمعة بيتأكد الباقي
 const NO_CONFIRM_DAY=4,CATCHUP_DAY=5;
@@ -1265,7 +1265,7 @@ document.addEventListener('paste',e=>{if(!e.target||e.target.id!=='calPaste')ret
 const sideKeep={t:0,l:0,p:''};
 document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('side')){sideKeep.t=t.scrollTop;sideKeep.l=t.scrollLeft}},true);
 new MutationObserver(()=>{const e=document.querySelector('.side');if(!e||e._k)return;e._k=1;e.scrollTop=sideKeep.t;e.scrollLeft=sideKeep.l;if(sideKeep.p!==page){sideKeep.p=page;const n=e.querySelector('.nav.on');if(n){const a=e.getBoundingClientRect(),b=n.getBoundingClientRect();if(b.top<a.top)e.scrollTop-=a.top-b.top+20;else if(b.bottom>a.bottom)e.scrollTop+=b.bottom-a.bottom+20;if(b.left<a.left)e.scrollLeft-=a.left-b.left+20;else if(b.right>a.right)e.scrollLeft+=b.right-a.right+20}}}).observe(document.getElementById('app'),{childList:true});
-/* ---------- الشيفتات (للمدير الأساسي ومديرة المودريتورز بس) ---------- */
+/* ---------- الشيفتات (للمدير الأساسي والمنجر بس) ---------- */
 const SH_D=[6,0,1,2,3,4,5],SH_DN=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
 const shPeople=()=>S.users.filter(u=>staff(u)&&u.active&&!u.deleted);
 const shOpts=v=>[['','متغير'],...S.sh.types.L.map(t=>[t.id,t.n]),['off','إجازة']].map(([k,l])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`).join('');
@@ -1274,7 +1274,7 @@ async function shPut(id,data,msg){if(!isBoss(me))return false;const{error}=await
 // الحضور المتسجل النهارده ياخد الشيفت الجديد علشان التأخير يتحسب صح
 async function shResnap(u){const a=curAtt({u});if(!a)return;const id=shOf(u,a.d),t=id==='off'?{id:'off',n:'إجازة'}:shType(id);if(!t)return;await shPut('a|'+u+'|'+a.in,{u,in:a.in,tid:t.id,n:t.n,from:t.from||'',to:t.to||'',g:+S.sh.types.g||0});const sh=t.night==='true'?'night':'allday';if(a.shift!==sh){a.shift=sh;save()}}
 function shiftsV(){if(!isBoss(me))return '<div class="card empty">مش متاحة</div>';const E=ui.shT,T=E||S.sh.types,P=shPeople(),X=P.flatMap(u=>Object.entries((S.sh.u[u.u]||{}).x||{}).map(([d,t])=>({u:u.u,d,t}))).filter(x=>x.d>=ymd(new Date(Date.now()-864e5))).sort((a,b)=>a.d.localeCompare(b.d));
- return `<div class="pagehead"><div><h1>الشيفتات</h1><p>🔒 الصفحة دي والمواعيد والتأخير مابيظهروش غير للمدير الأساسي ومديرة المودريتورز</p></div></div>
+ return `<div class="pagehead"><div><h1>الشيفتات</h1><p>🔒 الصفحة دي والمواعيد والتأخير مابيظهروش غير للمدير الأساسي والمنجر</p></div></div>
  <div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${ic('clock')} مواعيد الشيفتات</h3>${E?'':'<button class="btn pri sm" data-a="shEd">عدّل المواعيد</button>'}</div>
  ${E?`<div style="overflow-x:auto"><table class="tbl" style="margin-top:8px"><tr><th>الاسم</th><th>من</th><th>إلى</th><th>بتمسك صفحات المسائي</th><th>يتحدد لوحده للمتغير</th><th></th></tr>${E.L.map((t,i)=>`<tr><td><input data-sh="n" data-i="${i}" value="${esc(t.n)}" style="min-width:110px"></td><td><input type="time" data-sh="from" data-i="${i}" value="${esc(t.from||'')}"></td><td><input type="time" data-sh="to" data-i="${i}" value="${esc(t.to||'')}"></td><td><input type="checkbox" data-sh="night" data-i="${i}" ${t.night==='true'?'checked':''} style="width:auto"></td><td><input type="checkbox" data-sh="auto" data-i="${i}" ${t.auto==='true'?'checked':''} style="width:auto"></td><td><button class="btn sm ghost" data-a="shDel" data-i="${i}">شيل</button></td></tr>`).join('')}</table></div><div class="row" style="margin-top:10px;gap:10px;align-items:flex-end"><button class="btn sm" data-a="shAdd">+ شيفت جديد</button><label style="margin:0">السماح قبل ما يتحسب تأخير (دقيقة)<input type="number" min="0" max="180" data-sh="g" value="${esc(T.g??15)}" style="width:110px"></label><div class="grow"></div><button class="btn pri" data-a="shSave">احفظ المواعيد</button><button class="btn" data-a="shCan">إلغاء</button></div><p class="mute small" style="margin:8px 0 0">سيب "من" فاضي لو الشيفت مالوش معاد (مابيتحسبش عليه تأخير).</p>`
  :`<div class="row" style="gap:8px;margin-top:10px">${T.L.map(t=>`<span class="chip ${t.night==='true'?'info':'sky'}" style="font-size:13px">${esc(t.n)}${t.from?': '+shTm(t.from)+(t.to?' لـ '+shTm(t.to):''):''}</span>`).join('')}<span class="chip">سماح ${T.g??15} دقيقة</span></div>`}</div>
@@ -1411,7 +1411,7 @@ Object.assign(A,{hgEdit:el=>{const x=HGUIDE[ui.hge=+el.dataset.i];setKeep('hg_t'
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612020800';let verNew='';
+const APPVER='202612020900';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
