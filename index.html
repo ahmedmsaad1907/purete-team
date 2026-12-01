@@ -424,7 +424,9 @@ function findOrders(q){q=digits(String(q||'')).trim().replace(/^#/,'');if(!q)ret
 
 /* ================= الحضور والصلاحيات ================= */
 let me=null,page='home',parsed=[],ui={},HGUIDE=[],bootRole='';
-function curAtt(u){const l=S.att.filter(a=>a.u===u.u).sort((x,y)=>y.in.localeCompare(x.in))[0];if(!l)return null;if(!l.out&&Date.now()-new Date(l.in)<14*36e5)return l;if(l.d===today())return l;return null}
+function curAtt(u){const l=S.att.filter(a=>a.u===u.u).sort((x,y)=>y.in.localeCompare(x.in))[0];if(!l)return null;if(!l.out)return l;if(l.d===today())return l;return null}
+// التسجيل بيفضل لحد الخروج. لو عدى 16 ساعة تبقى نسيت تسجل خروج، ولما تفتح السيستم بتسجل حضور جديد
+const STALE=16*36e5,openAtt=a=>!!a&&!a.out&&Date.now()-new Date(a.in)>STALE;
 const onShift=u=>{const a=curAtt(u);return a&&!a.out};
 const isBoss=u=>!!u&&(u.role==='manager'||!!u.main); // الشيفتات لدول بس
 const shType=id=>S.sh.types.L.find(t=>t.id===id);
@@ -459,7 +461,7 @@ function render(){const a=$('#app');
  if(me&&bootRole&&me.role!==bootRole){bootRole='';me=null;location.reload();return} // الدور اتغير: لازم البيانات تتحمل من الأول
  if(me&&(!me.active||me.deleted)){me=null;ui={};sb.auth.signOut();toast('الحساب ده اتقفل')} // القفل بيطلّع الحساب فورًا
  if(!me){a.innerHTML=loginV();return}
- if(staff(me)&&!curAtt(me)){a.innerHTML=gateV();return}
+ if(staff(me)&&(!curAtt(me)||openAtt(curAtt(me)))){a.innerHTML=gateV();return}
  const groups=navItems(me),all=groups.flatMap(g=>g.items);if(!all.find(i=>i.id===page)&&!((page==='person'&&(isMgr(me)||(isOwner()&&!isPM(me))))||(page==='order'&&!isPM(me))))page='home';const at=curAtt(me);
  a.innerHTML=`<div class="app"><aside class="side"><div class="brand"><img src="${LOGO}" alt="Pureté"><div class="sub">TEAM WORKSPACE</div></div>
  ${groups.map(g=>`${g.t?`<div class="navsec">${g.t}</div>`:''}${g.items.map(i=>`<button class="nav ${i.id===page?'on':''}" data-a="go" data-p="${i.id}">${ic(i.i)}<span>${i.l}</span>${i.c?`<span class="cnt">${i.c}</span>`:''}</button>`).join('')}`).join('')}
@@ -493,7 +495,7 @@ function perModV(){const ppl=S.users.filter(u=>(u.role==='mod'||u.role==='manage
  return `<tr><td class="b">${esc(u.name)}</td><td>${o.length}</td><td>${ok.length}</td><td>${cn}</td><td>${dn?Math.round(ok.length/dn*100)+'%':'—'}</td><td class="money">${money(ok.reduce((a,x)=>a+(+x.amount||0),0))}</td></tr>`}).join('')}</table></div>`}
 function attV(){return `<div class="card tblwrap"><div style="padding:18px 20px 6px"><h3>${ic('clock')} الحضور النهارده</h3></div><table class="tbl"><tr><th>الاسم</th><th>الدور</th>${isBoss(me)?'<th>الشيفت</th>':''}<th>دخل</th><th>خرج</th><th>الحالة</th></tr>
  ${S.users.filter(u=>staff(u)&&u.active).map(u=>{const a=curAtt(u),mode=dayMode(u);let st;
- if(!a)st=mode==='off'?'<span class="chip">إجازة</span>':'<span class="chip bad">لسه مسجلتش</span>';else if(a.out)st='<span class="chip">خلصت</span>';else st=lateMin(a)?`<span class="chip warn">متأخرة ${lateTxt(a)}</span>`:'<span class="chip ok">حاضرة</span>';
+ if(!a)st=mode==='off'?'<span class="chip">إجازة</span>':'<span class="chip bad">لسه مسجلتش</span>';else st=todayChip(u)+(lateMin(a)?` <span class="chip warn">اتأخرت ${lateTxt(a)}</span>`:'');
  return `<tr><td class="b">${esc(uname(u.u))}</td><td class="mute">${ROLES[u.role]}${mode?' · '+MODE[mode]:''}</td>${isBoss(me)?`<td>${a?shName(a):shNm(shOf(u.u,today()))}</td>`:''}<td>${a?tm(a.in):'—'}</td><td>${a&&a.out?tm(a.out):'—'}</td><td>${st}</td></tr>`}).join('')}</table></div>`}
 // شات الفريق: مفتوح لكل الحسابات (السيرفر بيتأكد إن كل واحد بيكتب باسمه بس: ann_guard)
 function chatL(){return S.ann.slice(-60).reverse().map(a=>`<div class="ann${me&&a.by===me.u?' me':''}"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(a.txt)}</div><div class="m">${esc(uname(a.by))} · ${dt(a.ts)} ${tm(a.ts)}</div></div>`).join('')||'<div class="mute">مفيش رسايل لسه</div>'}
@@ -503,7 +505,7 @@ function annV(){return `<div class="card"><h3>${ic('info')} شات الفريق<
 /* ================= متابعة الشغل (فترة + أداء كل واحد) ================= */
 const PERIODS={today:'النهارده',week:'آخر 7 أيام',month:'آخر 30 يوم'};
 function inPeriod(d,p){p=p||ui.dp||'today';if(p==='today')return d===today();const n=p==='week'?7:30;return d>=ymd(new Date(Date.now()-(n-1)*864e5))&&d<=today()}
-function hrs(a){const end=a.out?new Date(a.out):(Date.now()-new Date(a.in)<14*36e5?new Date():null);return end?Math.max(0,(end-new Date(a.in))/36e5):0}
+function hrs(a){const end=a.out?new Date(a.out):(Date.now()-new Date(a.in)<STALE?new Date():new Date(+new Date(a.in)+8*36e5));return end?Math.max(0,(end-new Date(a.in))/36e5):0}
 const fmtH=h=>h>=1?`${Math.floor(h)} س${Math.round((h%1)*60)?` ${Math.round((h%1)*60)} د`:''}`:`${Math.round(h*60)} د`;
 function stats(u,p){const att=S.att.filter(a=>a.u===u.u&&inPeriod(a.d,p)),os=S.orders.filter(o=>o.by===u.u&&inPeriod(dayOf(o.ts),p));
  const ok=os.filter(o=>OKS.includes(o.status)),cn=os.filter(o=>o.status==='cancelled').length;
@@ -511,14 +513,14 @@ function stats(u,p){const att=S.att.filter(a=>a.u===u.u&&inPeriod(a.d,p)),os=S.o
   rate:ok.length+cn?Math.round(ok.length/(ok.length+cn)*100):null,value:ok.reduce((s,o)=>s+(+o.amount||0),0),
   des:u.role==='designer'?S.design.filter(d=>d.doneAt&&ownerOf(d,'designer')===u.u&&inPeriod(dayOf(d.doneAt),p)).length:0,
   vid:u.role==='creator'?S.videos.filter(v=>v.doneAt&&ownerOf(v,'creator')===u.u&&inPeriod(dayOf(v.doneAt),p)).length:0}}
-function todayChip(u){const a=curAtt(u),mode=dayMode(u);if(!a)return mode==='off'?'<span class="chip">إجازة</span>':'<span class="chip bad">مسجلتش</span>';if(a.out)return '<span class="chip">خلصت</span>';return lateMin(a)?`<span class="chip warn">حاضرة · متأخرة</span>`:'<span class="chip ok">حاضرة</span>'}
+function todayChip(u){const a=curAtt(u),mode=dayMode(u);if(!a)return mode==='off'?'<span class="chip">إجازة</span>':'<span class="chip bad">مسجلتش</span>';if(a.out)return '<span class="chip sky">خلصت شيفتها</span>';return '<span class="chip ok">موجودة</span>'+(openAtt(a)?'<div class="small" style="color:var(--warn);margin-top:3px">ماسجلتش خروج</div>':'')}
 const periodTabs=()=>`<div class="tabs">${Object.entries(PERIODS).map(([k,l])=>`<button class="tab ${(ui.dp||'today')===k?'on':''}" data-a="dp" data-p="${k}">${l}</button>`).join('')}</div>`;
 function workTxt(u,s){if(u.role==='designer')return `<b>${s.des}</b> تصميم اتوافق عليه`;if(u.role==='creator')return `<b>${s.vid}</b> فيديو اتسلّم`;
  return `<b>${s.orders}</b> أوردر · ${s.rate==null?'—':s.rate+'%'} تأكيد · <span class="money">${money(s.value)}</span>`}
 function teamPerfV(){const team=S.users.filter(u=>staff(u)&&u.active);
  return `<div class="card tblwrap"><div style="padding:18px 20px 10px" class="row"><h3 style="margin:0">${ic('users')} شغل الفريق</h3><div class="grow"></div>${periodTabs()}</div>
- <table class="tbl"><tr><th>الاسم</th><th>النهارده</th><th>أيام الحضور</th><th>ساعات</th>${isBoss(me)?'<th>تأخير</th>':''}<th>الشغل</th></tr>
- ${team.map(u=>{const s=stats(u);return `<tr><td><a href="#" class="b" data-a="person" data-u="${u.u}">${esc(uname(u.u))}</a><div class="mute small">${ROLES[u.role]}</div></td><td>${todayChip(u)}</td><td>${s.days}</td><td>${fmtH(s.hours)}</td>${isBoss(me)?`<td>${s.late?`<span class="chip warn">${s.late} مرة</span>`:'<span class="mute">—</span>'}</td>`:''}<td class="small">${workTxt(u,s)}</td></tr>`}).join('')}</table>
+ <table class="tbl"><tr><th>الاسم</th><th>النهارده</th><th>أيام الحضور</th><th>ساعات</th>${isBoss(me)?'<th>تأخير</th><th>التقييم</th>':''}<th>الشغل</th></tr>
+ ${team.map(u=>{const s=stats(u);return `<tr><td><a href="#" class="b" data-a="person" data-u="${u.u}">${esc(uname(u.u))}</a><div class="mute small">${ROLES[u.role]}</div></td><td>${todayChip(u)}</td><td>${s.days}</td><td>${fmtH(s.hours)}</td>${isBoss(me)?`<td>${s.late?`<span class="chip warn">${s.late} مرة</span>`:'<span class="mute">—</span>'}</td><td>${scoreChip(scoreOf(u))}</td>`:''}<td class="small">${workTxt(u,s)}</td></tr>`}).join('')}</table>
  <p class="mute small" style="padding:0 20px 14px;margin:0">دوس على أي اسم تشوف تفاصيل حضوره وشغله يوم بيوم.</p></div>`}
 function personV(){const u=U(ui.pu);if(!u||!(isMgr(me)||isOwner()))return '<div class="card empty">مش لاقي الحساب ده</div>';const s=stats(u),p=ui.dp||'today';
  const days=[...Array(14)].map((_,i)=>ymd(new Date(Date.now()-i*864e5)));
@@ -534,7 +536,7 @@ function personV(){const u=U(ui.pu);if(!u||!(isMgr(me)||isOwner()))return '<div 
  return `<div class="pagehead"><div class="row" style="gap:14px"><div class="av" style="width:52px;height:52px;font-size:22px">${esc(u.name[0])}</div><div><h1>${esc(uname(u.u))}</h1><p>${ROLES[u.role]}${isBoss(me)?' · '+shNm(shOf(u.u,today())):''} ${(u.brands||[]).map(bchip).join(' ')}</p></div></div><div class="grow"></div>
  <div class="row">${todayChip(u)}<button class="btn sm" data-a="uedit" data-u="${u.u}">تعديل الحساب</button><button class="btn sm" data-a="go" data-p="home">رجوع</button></div></div>
  <div class="row" style="justify-content:space-between;margin-bottom:14px"><h3 style="margin:0">ملخص ${PERIODS[p]}</h3>${periodTabs()}</div>
- <div class="grid g4" style="margin-bottom:16px">${kpi('clock',s.days,'أيام حضور')}${kpi('clock',fmtH(s.hours),'ساعات شغل')}${isBoss(me)?kpi('info',s.late,'مرات تأخير'):''}${wk}</div>
+ ${isBoss(me)?scoreCard(u):''}<div class="grid g4" style="margin-bottom:16px">${kpi('clock',s.days,'أيام حضور')}${kpi('clock',fmtH(s.hours),'ساعات شغل')}${isBoss(me)?kpi('info',s.late,'مرات تأخير'):''}${wk}</div>
  <div class="two"><div class="stack"><h3>${u.role==='mod'||u.role==='manager'?'أوردراتها':u.role==='designer'?'التصميمات':'الفيديوهات'} (${PERIODS[p]})</h3>${work}</div>
  <div class="card tblwrap"><div style="padding:18px 20px 6px"><h3>${ic('clock')} الحضور آخر 14 يوم</h3></div><table class="tbl"><tr><th>اليوم</th><th>الشيفت</th><th>دخل</th><th>خرج</th><th>ساعات</th><th>الحالة</th></tr>${attRows}</table></div></div>`}
 
@@ -1015,8 +1017,8 @@ const A={
  go:el=>{page=el.dataset.p;render();scrollTo(0,0)},
  pick:el=>{ui.lu=el.dataset.u;render()},
  logout:async()=>{if(dirty||syncing)await sync();await sb.auth.signOut();if(rt)sb.removeChannel(rt);me=null;ui={};parsed=[];bootRole='';S=emptyS();render()},
- checkin:el=>{S.att.push({u:me.u,d:today(),in:now(),out:null,shift:el.dataset.s});save();page='home';render();toast('اتسجل بداية الشيفت ✓')},
- checkout:()=>{if(!confirm('تنهي الشيفت دلوقتي؟'))return;curAtt(me).out=now();save();render();toast('اتسجل نهاية الشيفت')},
+ checkin:el=>{S.att.filter(a=>a.u===me.u&&!a.out).forEach(a=>{a.out=new Date(Math.min(Date.now(),+new Date(a.in)+8*36e5)).toISOString();a.forgot=1});S.att.push({u:me.u,d:today(),in:now(),out:null,shift:el.dataset.s});save();page='home';render();toast('اتسجل بداية الشيفت ✓')},
+ checkout:()=>{if(!confirm('تنهي الشيفت دلوقتي؟'))return;curAtt(me).out=now();save();render();toast('خلصتي شيفتك ✓ اتسجل الخروج')},
  copy:el=>copy(el.dataset.t),
  parse:()=>{ui.pt=$('#pasteBox').value;if(!ui.pt.trim())return toast('الصقي رسالة الأوردر الأول');{const L=parseOrders(ui.pt);if(L.length===1){boxText();if(ui.bm&&ui.bm!=='cod'&&!(+ui.ba>0))return toast('اكتبي المبلغ اللي اتحوّل');if(ui.bm&&ui.bm!=='cod'&&+L[0].total>0&&+ui.ba>+L[0].total)return toast('المبلغ المحوّل أكبر من الإجمالي');L[0]._box=1}else if(L.length>1&&ui.bt)toast('فيه أكتر من أوردر: اختاري الدفع لكل أوردر في كارته');parsed=L;boxSync();boxDraw()}if(!parsed.length)toast('مقدرتش ألاقي أوردر في الرسالة');$('#parsed').innerHTML=parsedV();$('#parsed').scrollIntoView({behavior:'smooth',block:'start'})},
  drop:el=>{parsed.splice(+el.dataset.i,1);$('#parsed').innerHTML=parsedV();boxDraw()},
@@ -1268,7 +1270,7 @@ async function shResnap(u){const a=curAtt({u});if(!a)return;const id=shOf(u,a.d)
 function shiftsV(){if(!isBoss(me))return '<div class="card empty">مش متاحة</div>';const E=ui.shT,T=E||S.sh.types,P=shPeople(),X=P.flatMap(u=>Object.entries((S.sh.u[u.u]||{}).x||{}).map(([d,t])=>({u:u.u,d,t}))).filter(x=>x.d>=ymd(new Date(Date.now()-864e5))).sort((a,b)=>a.d.localeCompare(b.d));
  return `<div class="pagehead"><div><h1>الشيفتات</h1><p>🔒 الصفحة دي والمواعيد والتأخير مابيظهروش غير للمدير الأساسي ومديرة المودريتورز</p></div></div>
  <div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${ic('clock')} مواعيد الشيفتات</h3>${E?'':'<button class="btn pri sm" data-a="shEd">عدّل المواعيد</button>'}</div>
- ${E?`<div style="overflow-x:auto"><table class="tbl" style="margin-top:8px"><tr><th>الاسم</th><th>من</th><th>إلى</th><th>بتمسك صفحات المسائي</th><th>يتحدد لوحده للمتغير</th><th></th></tr>${E.L.map((t,i)=>`<tr><td><input data-sh="n" data-i="${i}" value="${esc(t.n)}" style="min-width:110px"></td><td><input type="time" data-sh="from" data-i="${i}" value="${esc(t.from||'')}"></td><td><input type="time" data-sh="to" data-i="${i}" value="${esc(t.to||'')}"></td><td><input type="checkbox" data-sh="night" data-i="${i}" ${t.night==='true'?'checked':''} style="width:auto"></td><td><input type="checkbox" data-sh="auto" data-i="${i}" ${t.auto==='true'?'checked':''} style="width:auto"></td><td><button class="btn sm ghost" data-a="shDel" data-i="${i}">شيل</button></td></tr>`).join('')}</table></div><div class="row" style="margin-top:10px;gap:10px;align-items:flex-end"><button class="btn sm" data-a="shAdd">+ شيفت جديد</button><label style="margin:0">السماح قبل ما يتحسب تأخير (دقيقة)<input type="number" min="0" max="180" data-sh="g" value="${esc(T.g??15)}" style="width:110px"></label><div class="grow"></div><button class="btn pri" data-a="shSave">احفظ المواعيد</button><button class="btn" data-a="shCan">إلغاء</button></div><p class="mute small" style="margin:8px 0 0">سيب "من" فاضي لو الشيفت مالوش معاد (مابيتحسبش عليه تأخير).</p>`
+ ${E?`<div style="overflow-x:auto"><table class="tbl" style="margin-top:8px"><tr><th>الاسم</th><th>من</th><th>إلى</th><th>بتمسك صفحات المسائي</th><th>يتحدد لوحده للمتغير</th><th></th></tr>${E.L.map((t,i)=>`<tr><td><input data-sh="n" data-i="${i}" value="${esc(t.n)}" style="min-width:110px"></td><td><input type="time" data-sh="from" data-i="${i}" value="${esc(t.from||'')}"></td><td><input type="time" data-sh="to" data-i="${i}" value="${esc(t.to||'')}"></td><td><input type="checkbox" data-sh="night" data-i="${i}" ${t.night==='true'?'checked':''} style="width:auto"></td><td><input type="checkbox" data-sh="auto" data-i="${i}" ${t.auto==='true'?'checked':''} style="width:auto"></td><td><button class="btn sm ghost" data-a="shDel" data-i="${i}">شيل</button></td></tr>`).join('')}</table></div><div class="row" style="margin-top:10px;gap:10px;align-items:flex-end"><button class="btn sm" data-a="shAdd">+ شيفت جديد</button><label style="margin:0">السماح قبل ما يتحسب تأخير (دقيقة)<input type="number" min="0" max="180" data-sh="g" value="${esc(T.g??15)}" style="width:110px"></label><label style="margin:0">هدف أوردرات المودريتور في اليوم (للتقييم)<input type="number" min="0" max="500" data-sh="tg" value="${esc(T.tg??'')}" placeholder="فاضي = مقارنة بالأعلى" style="width:170px"></label><div class="grow"></div><button class="btn pri" data-a="shSave">احفظ المواعيد</button><button class="btn" data-a="shCan">إلغاء</button></div><p class="mute small" style="margin:8px 0 0">سيب "من" فاضي لو الشيفت مالوش معاد (مابيتحسبش عليه تأخير).</p>`
  :`<div class="row" style="gap:8px;margin-top:10px">${T.L.map(t=>`<span class="chip ${t.night==='true'?'info':'sky'}" style="font-size:13px">${esc(t.n)}${t.from?': '+shTm(t.from)+(t.to?' لـ '+shTm(t.to):''):''}</span>`).join('')}<span class="chip">سماح ${T.g??15} دقيقة</span></div>`}</div>
  <div class="card tblwrap" style="margin-bottom:16px"><div style="padding:18px 20px 6px"><h3 style="margin:0">${ic('users')} الجدول الأسبوعي</h3><p class="mute small" style="margin:4px 0 0">أي تغيير بيتحفظ لوحده. "متغير" = بيتحدد من وقت تسجيل الحضور.</p></div><div style="overflow-x:auto"><table class="tbl"><tr><th>الاسم</th>${SH_D.map(d=>`<th>${SH_DN[d]}</th>`).join('')}<th>كل الأيام</th></tr>${P.map(u=>{const w=(S.sh.u[u.u]||{}).w||[];return `<tr><td class="b" style="white-space:nowrap">${esc(uname(u.u))}</td>${SH_D.map(d=>`<td style="padding:6px 4px"><select data-shw="${u.u}" data-d="${d}" style="min-width:92px;padding:6px 8px;margin:0">${shOpts(w[d]||'')}</select></td>`).join('')}<td style="padding:6px 4px"><select data-shw="${u.u}" data-d="all" style="min-width:92px;padding:6px 8px;margin:0"><option value="-">اختار…</option>${shOpts('-')}</select></td></tr>`}).join('')}</table></div></div>
  <div class="card"><h3>تغيير يوم معين</h3><div class="row" style="gap:10px;align-items:flex-end"><label style="margin:0">مين<select id="shxU">${P.map(u=>`<option value="${u.u}" ${ui.shxu===u.u?'selected':''}>${esc(uname(u.u))}</option>`).join('')}</select></label><label style="margin:0">اليوم<input type="date" id="shxD" value="${ui.shxd||today()}"></label><label style="margin:0">الشيفت<select id="shxT">${shOpts(ui.shxt||'')}</select></label><button class="btn pri" data-a="shX">احفظ</button></div>
@@ -1276,12 +1278,34 @@ function shiftsV(){if(!isBoss(me))return '<div class="card empty">مش متاح�
 PAGES.shifts=shiftsV;
 Object.assign(A,{shEd:()=>{ui.shT=JSON.parse(JSON.stringify(S.sh.types));render()},shCan:()=>{ui.shT=null;render()},shAdd:()=>{ui.shT.L.push({id:'s'+Date.now().toString(36),n:'شيفت جديد',from:'',to:''});render()},
  shDel:el=>{const t=ui.shT.L[+el.dataset.i],n=shPeople().filter(u=>{const c=S.sh.u[u.u]||{};return (c.w||[]).includes(t.id)||Object.values(c.x||{}).includes(t.id)}).map(u=>uname(u.u));if(n.length)return toast('الشيفت ده عند: '+n.join('، ')+'. غيّره في الجدول الأول');ui.shT.L.splice(+el.dataset.i,1);render()},
- shSave:async()=>{const t=ui.shT;t.L.forEach(x=>x.n=String(x.n||'').trim());if(t.L.some(x=>!x.n))return toast('فيه شيفت من غير اسم');if(t.L.some(x=>x.to&&!x.from))return toast('اكتب "من" للشيفت اللي ليه "إلى"');t.g=Math.min(180,Math.max(0,+t.g||0));if(await shPut('types',t,'المواعيد اتحفظت ✓')){ui.shT=null;for(const u of shPeople())await shResnap(u.u);render()}},
+ shSave:async()=>{const t=ui.shT;t.L.forEach(x=>x.n=String(x.n||'').trim());if(t.L.some(x=>!x.n))return toast('فيه شيفت من غير اسم');if(t.L.some(x=>x.to&&!x.from))return toast('اكتب "من" للشيفت اللي ليه "إلى"');t.g=Math.min(180,Math.max(0,+t.g||0));t.tg=Math.min(500,Math.max(0,Math.round(+t.tg||0)))||'';if(await shPut('types',t,'المواعيد اتحفظت ✓')){ui.shT=null;for(const u of shPeople())await shResnap(u.u);render()}},
  shX:async()=>{const u=$('#shxU').value,d=$('#shxD').value,t=$('#shxT').value;if(!d)return toast('اختار اليوم');if(!t)return toast('اختار الشيفت');const c=S.sh.u[u]||{u,w:['','','','','','',''],x:{}};if(await shPut('u|'+u,{...c,x:{...(c.x||{}),[d]:t}},'اتحفظ ✓')){if(d===today())await shResnap(u);render()}},
  shXd:async el=>{const{u,d}=el.dataset,c=S.sh.u[u],x={...c.x};delete x[d];if(await shPut('u|'+u,{...c,x},'اتشال ✓')){if(d===today())await shResnap(u);render()}}});
-document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.sh;if(!k||!ui.shT)return;if(k==='g')ui.shT.g=t.value;else ui.shT.L[+t.dataset.i][k]=t.type==='checkbox'?(t.checked?'true':''):t.value});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.sh;if(!k||!ui.shT)return;if(k==='g'||k==='tg')ui.shT[k]=t.value;else ui.shT.L[+t.dataset.i][k]=t.type==='checkbox'?(t.checked?'true':''):t.value});
 document.addEventListener('change',async e=>{const t=e.target;if(t.id==='shxU')ui.shxu=t.value;else if(t.id==='shxD')ui.shxd=t.value;else if(t.id==='shxT')ui.shxt=t.value;
  const u=t.dataset&&t.dataset.shw;if(!u||t.value==='-')return;const c=S.sh.u[u]||{u,x:{}},w=[0,1,2,3,4,5,6].map(i=>(c.w||[])[i]||'');if(t.dataset.d==='all')w.fill(t.value);else w[+t.dataset.d]=t.value;t.blur();if(await shPut('u|'+u,{...c,u,w},'اتحفظ ✓')){await shResnap(u);render()}});
+/* ---------- تقييم الأداء بالمية ---------- */
+const pDays=p=>{const n=p==='today'?1:p==='week'?7:30;return [...Array(n)].map((_,i)=>ymd(new Date(Date.now()-i*864e5)))};
+// أول يوم شغل مسجل: للشخص نفسه لو ليه حضور، وإلا أول يوم حضور في الفريق
+const firstDay=()=>S.att.map(a=>a.d).sort()[0]||today();
+const ordDay=(u,p)=>{const A=new Set(S.att.filter(a=>a.u===u&&inPeriod(a.d,p)).map(a=>a.d)).size,n=S.orders.filter(o=>!o.old&&credOf(o)===u&&inPeriod(dayOf(o.ts),p)).length;return A?n/A:0};
+const DEC=/^(اتأكد|اتلغى)/;
+function scoreOf(u,p){p=p||ui.dp||'today';const P=[],add=(k,w,v,t)=>P.push({k,w,v:v==null?null:Math.max(0,Math.min(100,v)),t}),A=S.att.filter(a=>a.u===u.u&&inPeriod(a.d,p)),got=new Set(A.map(a=>a.d)),f=firstDay();
+ const exp=pDays(p).filter(d=>d>=f&&shOf(u.u,d)!=='off'&&(d<today()||got.has(d)));
+ add('الحضور',30,exp.length?exp.filter(d=>got.has(d)).length/exp.length*100:null,exp.length?`حضرت ${exp.filter(d=>got.has(d)).length} من ${exp.length} يوم`:'لسه مفيش أيام محسوبة');
+ const L=A.filter(a=>{const t=S.sh.a[a.u+'|'+a.in];return t&&/^\d\d:\d\d$/.test(t.from||'')});
+ add('الالتزام بالمعاد',20,L.length?L.reduce((x,a)=>x+Math.max(0,100-lateMin(a)/60*100),0)/L.length:null,L.length?(L.filter(lateMin).length?`تأخير ${L.filter(lateMin).length} مرة، متوسط ${Math.round(L.reduce((x,a)=>x+lateMin(a),0)/L.filter(lateMin).length)} دقيقة`:'في المعاد'):'مالهاش معاد محسوب');
+ if(u.role==='mod'){const tg=+S.sh.types.tg||0,all=S.users.filter(x=>x.role==='mod'&&x.active&&!x.deleted).map(x=>ordDay(x.u,p)),mx=tg||Math.max(0,...all),m=ordDay(u.u,p),O=S.orders.filter(o=>!o.old&&credOf(o)===u.u&&inPeriod(dayOf(o.ts),p)),ok=O.filter(o=>OKS.includes(o.status)||o.status==='returned').length,cn=O.filter(o=>o.status==='cancelled').length;
+  add('عدد الأوردرات',20,got.size&&mx?m/mx*100:null,mx?`${O.length} أوردر، ${m.toFixed(1)} في اليوم من ${tg?'هدف ':'أعلى '}${mx.toFixed(1).replace('.0','')}`:'لسه مفيش أوردرات');
+  add('تقفيل الأوردرات',20,ok+cn?ok/(ok+cn)*100:null,ok+cn?`${ok} اتأكد و${cn} اتلغى`:'لسه مفيش أوردرات اتحسمت')}
+ else if(u.role==='manager'){const O=S.orders.filter(o=>!o.old&&inPeriod(dayOf(o.ts),p)).map(o=>{const x=(o.log||[]).find(l=>DEC.test(l.txt)&&l.by!=='web'),lim=new Date(o.ts).getDay()===NO_CONFIRM_DAY?48:24,h=(new Date(x?x.ts:Date.now())-new Date(o.ts))/36e5;return x?h<=lim:h>lim?false:null}).filter(x=>x!==null);
+  add('سرعة التأكيد',40,O.length?O.filter(Boolean).length/O.length*100:null,O.length?`${O.filter(Boolean).length} من ${O.length} اتحسموا خلال 24 ساعة (الخميس 48)`:'لسه مفيش أوردرات محسوبة')}
+ const tk=tlive().filter(t=>t.to===u.u&&inPeriod(t.day,p)&&(t.day<today()||tdone(t))),okT=tk.filter(t=>tdone(t)&&dayOf(t.done.ts)<=t.day).length;
+ add('التاسكات',['mod','manager'].includes(u.role)?10:50,tk.length?okT/tk.length*100:null,tk.length?`${okT} من ${tk.length} خلصوا في معادهم`:'مفيش تاسكات محسوبة');
+ const V=P.filter(x=>x.v!=null),w=V.reduce((a,x)=>a+x.w,0);return{P,v:w?Math.round(V.reduce((a,x)=>a+x.v*x.w,0)/w):null,w}}
+const scoreLbl=v=>v>=85?['ممتاز','ok']:v>=70?['جيد','sky']:v>=50?['متوسط','warn']:['ضعيف','bad'];
+const scoreChip=r=>r.v==null?'<span class="mute">—</span>':`<span class="chip ${scoreLbl(r.v)[1]}" style="font-size:14px;font-weight:800" title="${esc(r.P.filter(x=>x.v!=null).map(x=>x.k+' '+Math.round(x.v)+'%').join(' · '))}">${r.v}%</span><div class="mute small">${scoreLbl(r.v)[0]}</div>`;
+function scoreCard(u){const r=scoreOf(u);return `<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">تقييم الأداء · ${PERIODS[ui.dp||'today']}</h3><div style="text-align:center">${scoreChip(r)}</div></div>${r.P.map(x=>`<div style="margin:10px 0"><div class="row small" style="justify-content:space-between"><span><b>${x.k}</b> <span class="mute">${x.t}</span></span><b>${x.v==null?'<span class="mute">مش محسوب</span>':Math.round(x.v)+'%'} <span class="mute" style="font-weight:400">من وزن ${x.w}</span></b></div><div style="height:7px;background:var(--line2);border-radius:9px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${Math.round(x.v||0)}%;background:var(--${x.v==null?'line2':x.v>=70?'ok':x.v>=50?'warn':'bad'})"></div></div></div>`).join('')}<p class="mute small" style="margin:8px 0 0">البند اللي مالوش بيانات مش بيتحسب، ووزنه بيتوزع على الباقي. دقيقة التأخير بعد السماح بتنقص، وساعة تأخير = صفر في اليوم ده. 🔒 مابيظهرش غير للمدير الأساسي ومديرة المودريتورز.</p></div>`}
 /* ---------- منافسة الفريق ---------- */
 const isPM=u=>!!u&&u.role==='owner'&&((S.cfg.flags||{}).pm||[]).includes(u.u);
 const credOf=o=>o.cr||o.by;
@@ -1335,7 +1359,7 @@ Object.assign(A,{hgEdit:el=>{const x=HGUIDE[ui.hge=+el.dataset.i];setKeep('hg_t'
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612012350';let verNew='';
+const APPVER='202612020010';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
