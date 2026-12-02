@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pureté Team</title>
-<script src="en.js?v=202612021100"></script>
+<script src="en.js?v=202612021200"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#0F3A6B">
@@ -186,7 +186,7 @@ const GOVAR=Object.fromEntries(GOV.map(g=>[g[0],g[1]]));
 I18N.add(Object.fromEntries(GOV.map(g=>[g[1],g[0]])));
 const langBtn=()=>`<button class="btn sm ghost" data-a="lang" data-notr>${I18N.lang==='en'?'عربي':'English'}</button>`;
 // المنتجات والعروض وتعليمات المساعد متخزنة في قاعدة البيانات (بتتحمل بعد الدخول بس)
-let PRODUCTS=[],OFFERS=[],KB={},READY=[],AI_RULES='',MOD_EN={};
+let PRODUCTS=[],OFFERS=[],KB={},READY=[],AI_RULES='',MOD_EN={},KBDOCS={};
 
 const ROLES={owner:'الإدارة',admin:'مدير (كل الصلاحيات)',manager:'منجر',mod:'مودريتور',designer:'ديزاينر',creator:'كونتنت كرييتور'};
 
@@ -318,7 +318,7 @@ function applyDoc(kind,id,d){
  else if(kind==='cal')upsertBy(S.cal,'id',d);
  else if(kind==='note'){const {ph,...n}=d,l=(S.notes[ph]=S.notes[ph]||[]);const i=l.findIndex(x=>x.ts===n.ts&&x.by===n.by);if(i>=0)l[i]=n;else{l.push(n);l.sort((a,b)=>a.ts.localeCompare(b.ts))}}
  else if(kind==='ann'){const i=S.ann.findIndex(a=>a.ts===d.ts&&a.by===d.by);if(i>=0)S.ann[i]=d;else{S.ann.push(d);S.ann.sort((a,b)=>a.ts.localeCompare(b.ts))}}
- else if(kind==='cfg'){if(id==='main')S.cfg.workDate=d.workDate||'';else if(id==='flags')S.cfg.flags=d||{};else if(id==='guide')HGUIDE=(d&&d.sections)||[];else if(id==='guide_en')HGEN=(d&&d.s)||{};else if(id==='catalog'){PRODUCTS=d.products||[];OFFERS=d.offers||[];KB=d.kb||{};READY=d.ready||[];AI_RULES=d.airules||'';MOD_EN=d.moden||{}}else if(id==='aiuse')S.cfg.aiUse=d}
+ else if(kind==='cfg'){if(id==='main')S.cfg.workDate=d.workDate||'';else if(id==='flags')S.cfg.flags=d||{};else if(id==='guide')HGUIDE=(d&&d.sections)||[];else if(id==='guide_en')HGEN=(d&&d.s)||{};else if(id==='catalog'){PRODUCTS=d.products||[];OFFERS=d.offers||[];KB=d.kb||{};READY=d.ready||[];AI_RULES=d.airules||'';MOD_EN=d.moden||{}}else if(id==='aiuse')S.cfg.aiUse=d;else if(id==='kbdocs'){KBDOCS=d||{};KBC={}}}
  else if(kind==='kb')S.kb={rules:'',brands:{},...d};
  SNAP.set(kind+'|'+id,stable(kind==='kb'?S.kb:d))}
 const memberUser=m=>({...(m.data||{}),u:m.u,uid:m.uid,role:m.role,active:m.active,deleted:m.deleted});
@@ -916,8 +916,27 @@ function aiScript(pid){const p=PRODUCTS.find(x=>x.id===pid),o=OFFERS.find(x=>x.b
 const aiOn=()=>!!(S.cfg.flags&&S.cfg.flags.ai);
 function aiUsage(){const u=S.cfg.aiUse||{};return u.d===today()?u.n:0}
 async function aiCall(system,user){const r=await fn('ai',{system,user});return r.text||''}
-function brandFacts(b){const ps=PRODUCTS.filter(p=>p.b===b),os=OFFERS.filter(o=>o.b===b);
- return `البراند: ${BRANDS[b].n}\nالمنتجات:\n${ps.map(p=>`- ${p.n}: ${p.p?p.p+' جنيه':'السعر مش متسجل عندنا'}${p.was?` (بدل ${p.was})`:''}${p.info?' · '+p.info:''}`).join('\n')}\nالعروض الشغالة:\n${os.map(o=>`- ${o.t}: ${o.d} · اللينك ${o.u}`).join('\n')||'- مفيش'}\nالدفع عند الاستلام. الموقع purete-eg.com${kbBrand(b)?`\n\nمعلومات إضافية عن ${BRANDS[b].n} (من ملفات الشركة):\n${kbBrand(b)}`:''}`}
+function brandFacts(b,msg){const ps=PRODUCTS.filter(p=>p.b===b),os=OFFERS.filter(o=>o.b===b);
+ return `البراند: ${BRANDS[b].n}\nالمنتجات:\n${ps.map(p=>`- ${p.n}: ${p.p?p.p+' جنيه':'السعر مش متسجل عندنا'}${p.was?` (بدل ${p.was})`:''}${p.info?' · '+p.info:''}`).join('\n')}\nالعروض الشغالة:\n${os.map(o=>`- ${o.t}: ${o.d} · اللينك ${o.u}`).join('\n')||'- مفيش'}\nالدفع عند الاستلام. الموقع purete-eg.com${(x=>x?`\n\nمعلومات عن ${BRANDS[b].n} من ملفات الشركة ووصف الموقع (الأسعار من القايمة فوق بس):\n${x}`:'')(kbPick(b,msg))}`}
+// بيقسم معلومات البراند (تعليمات الإدارة + ملفات الشركة + وصف الموقع) لحتت، وبياخد الحتت اللي فيها كلام السؤال لحد 38 ألف حرف
+let KBC={};
+const KEXP={'ماسك':'mask peel','بيل':'peel','سيروم':'serum','سيرم':'serum','غسول':'wash cleanser','كريم':'cream','شامبو':'shampoo','بلسم':'conditioner','زيت':'oil','مقشر':'exfoliat scrub peeling','واقي':'sunscreen spf','صن':'sunscreen spf','شمس':'sunscreen spf','لوشن':'lotion','جل':'gel','تفتيح':'whitening brightening','نضاره':'brightening glow','حبوب':'acne','الشباب':'acne','مكونات':'ingredient composition inci formula active','مكون':'ingredient','استخدام':'usage directions apply how','ازاي':'directions how','حامل':'pregnan','رضاعه':'breastfeed','تحذير':'warning caution','ريحه':'fragrance scent','ريحته':'fragrance scent','شعر':'hair','بشره':'skin','دهنيه':'oily','جافه':'dry','حساسه':'sensitive','تساقط':'hair loss fall','وقوع':'hair loss','قشره':'dandruff','هيشان':'frizz','كيرلي':'curly','مسام':'pores','رؤوس':'blackheads whiteheads','بقع':'spots pigmentation','اسمرار':'dark pigmentation','ترطيب':'hydrat moistur','شفايف':'lip','عرق':'sweat deodorant','اطفال':'kids children','بخاخ':'spray tonic','امبول':'ampoule','سبلاش':'splash','شاور':'shower','صابون':'soap','رول':'roll','حجم':'size volume ml','نتيجه':'result','امان':'safe','عيون':'eye','تجاعيد':'wrinkle aging','كيراتين':'keratin'};
+function kbChunks(b){const all=[kbBrand(b),KBDOCS[b],KBDOCS['site_'+b]].filter(Boolean).join('\n\n');if(KBC[b]&&KBC[b].len===all.length)return KBC[b];
+ const C=[];let file='',head='',cur=[],size=0;const push=()=>{if(cur.length){const t=cur.join('\n'),hd=[file,head].filter(Boolean).join(' / ');C.push({t,h:hd,n:norm(t),hn:norm(hd)})}cur=[];size=0};
+ for(const l of all.split('\n')){const s=l.trim();if(!s)continue;const fh=s.match(/^===\s*(.+?)\s*===$/);
+  if(fh){push();file=fh[1];head='';continue}
+  if(s.length<80&&!/[.!؟?،,:;]$/.test(s)&&(/^[A-Z0-9][A-Z0-9 &'\-\/+()®™.]+$/.test(s)||/^(Product|PRODUCT|المنتج)/.test(s))){push();head=s;continue}
+  if(size+s.length>1500)push();cur.push(s);size+=s.length+1}
+ push();return KBC[b]={len:all.length,C,all}}
+function kbPick(b,msg,lim=38000){const K=kbChunks(b);if(K.all.length<=lim)return K.all;const q=norm(msg||'');
+ const T=new Set(q.split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>=3&&!/^(اللي|عايزه|عايز|ممكن|انا|بتاع|بتاعت|ده|دي|كده|ايه|ليه|فيه|عليه|معايا|بس)$/.test(w)));
+ for(const[k,v]of Object.entries(KEXP))if(q.includes(norm(k)))v.split(' ').forEach(w=>T.add(w));
+ PRODUCTS.filter(p=>p.b===b&&(p.k||[]).some(k=>q.includes(norm(k)))).forEach(p=>norm(p.n).split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>=3).forEach(w=>T.add(w)));
+ const terms=[...T].filter(w=>w&&w!==norm(BRANDS[b].n));
+ let S2=K.C.map((c,i)=>({c,i,s:terms.reduce((a,w)=>a+(c.hn.includes(w)?4:0)+(c.n.includes(w)?1:0),0)}));
+ let pick=terms.length?S2.filter(x=>x.s>0).sort((x,y)=>y.s-x.s):[];if(!pick.length)pick=S2;
+ const out=[];let n=0;for(const x of pick){if(n+x.c.t.length>lim)continue;out.push(x);n+=x.c.t.length+x.c.h.length+5}
+ return out.sort((x,y)=>x.i-y.i).map(x=>(x.c.h?'['+x.c.h+']\n':'')+x.c.t).join('\n\n')}
 
 // تنضيف الرد علشان يبان مكتوب بإيد: من غير ترقيم ولا تشكيل، وانت للبنت تبقى انتي
 function humanize(t){const keep=[]; // الروابط والأرقام العشرية والساعات بتتحمى من التنضيف وترجع زي ما هي
@@ -933,12 +952,13 @@ function humanizeTxt(t){return String(t||'')
 // اللي الإدارة عدّلته وحفظته بيتقدم، ولو ماعدلش بيتاخد من معلومات الشركة المتخزنة في قاعدة البيانات
 const kbBrand=b=>{const v=S.kb&&S.kb.brands?S.kb.brands[b]:undefined;return(v!=null?v:(KB[b]||'')).trim()};
 const kbRules=()=>((S.kb&&S.kb.rules)||'').trim();
-function sysPrompt(b){return `${AI_RULES}${kbRules()?`\n\nتعليمات الإدارة ليها الأولوية على أي حاجة فوق، التزم بيها بالظبط (ما عدا علامة [شكوى] تفضل زي ما هي):\n${kbRules()}`:''}\n\n${brandFacts(b)}`}
-async function aiReplyReal(msg,b){const t=await aiCall(sysPrompt(b),`رسالة العميلة:\n${msg}`);
- const comp=/\[?شكوى\]?/.test(t.split('\n')[0]);return{t:humanize(comp?t.replace(/^\s*\[?شكوى\]?\s*/,''):t),f:comp?'دي شكوى: سجليها على العميلة وحوليها لمديرة الفريق':'',ai:1}}
+function sysPrompt(b,msg){return `${AI_RULES}${kbRules()?`\n\nتعليمات الإدارة ليها الأولوية على أي حاجة فوق، التزم بيها بالظبط (ما عدا علامة [شكوى] تفضل زي ما هي):\n${kbRules()}`:''}\n\n${brandFacts(b,msg)}`}
+async function aiReplyReal(msg,b){let t=await aiCall(sysPrompt(b,msg),`رسالة العميلة:\n${msg}`);
+ const nm=t.match(/\n?\s*\**\s*ملاحظة للمودريتور\s*\**\s*[:：\-–]?\s*([\s\S]*)$/);const note=nm?nm[1].trim():'';if(nm)t=t.slice(0,nm.index);
+ const comp=/\[?شكوى\]?/.test(t.split('\n')[0]);return{t:humanize(comp?t.replace(/^\s*\[?شكوى\]?\s*/,''):t),f:[comp?'دي شكوى: سجليها على العميلة وحوليها لمديرة الفريق':'',note?'ملاحظة للمودريتور: '+note:''].filter(Boolean).join(' · '),ai:1}}
 async function aiScriptReal(pid){const p=PRODUCTS.find(x=>x.id===pid);
  return aiCall(`انت كاتب سكريبتات فيديوهات UGC للسوشيال ميديا لبراندات Pureté في مصر. اكتب بالمصري العامي، بصوت بنت بتحكي تجربتها بشكل طبيعي مش إعلان.
-الشكل: هوك أول 3 ثواني (جملة واحدة قوية)، بعدين 4-6 لقطات (كل لقطة: اللي بيتصور + اللي بيتقال)، بعدين العرض، بعدين ختام فيه "اطلبيه دلوقتي". متألفش معلومة مش موجودة تحت.\n\n${brandFacts(p.b)}`,`اكتبلي سكريبت فيديو 30-45 ثانية عن: ${p.n}`)}
+الشكل: هوك أول 3 ثواني (جملة واحدة قوية)، بعدين 4-6 لقطات (كل لقطة: اللي بيتصور + اللي بيتقال)، بعدين العرض، بعدين ختام فيه "اطلبيه دلوقتي". متألفش معلومة مش موجودة تحت.\n\n${brandFacts(p.b,p.n)}`,`اكتبلي سكريبت فيديو 30-45 ثانية عن: ${p.n}`)}
 
 /* ---------- تعليمات المساعد ومعلومات البراندات (للإدارة بس) ---------- */
 function aikbV(){const b=ui.kbb||'stem',r=ui.kbr;
@@ -1415,7 +1435,7 @@ Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612021100';let verNew='';
+const APPVER='202612021200';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
