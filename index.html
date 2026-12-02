@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pureté Team</title>
-<script src="en.js?v=202612021200"></script>
+<script src="en.js?v=202612021300"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#0F3A6B">
@@ -841,6 +841,23 @@ function workDateV(){const wd=S.cfg.workDate,old=wd&&wd<today();
  if(me.role==='admin')return `<div class="card" style="margin-bottom:16px;border-right:4px solid var(--sky)"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0">${ic('sheet')} يوم تسجيل الأوردرات</h3><p class="mute small" style="margin:2px 0 0">كل أوردر هيتسجل في الشيت على اليوم ده لحد ما تغيّره${old?' · <b style="color:var(--warn)">خلي بالك: ده يوم فات</b>':''}</p></div>
   <div class="row"><input type="date" id="wd" value="${wd||''}" style="width:auto;margin:0"><button class="btn pri" data-a="setWd">ثبّت اليوم</button></div></div></div>`;
  return wd?`<div class="note" style="margin-bottom:16px">${ic('sheet',16)}<span>الأوردرات بتتسجل على يوم <b>${dayName(wd)}</b> (الإدارة اللي محدداه)</span></div>`:`<div class="note" style="margin-bottom:16px;background:var(--badbg);border-color:#F5C9C4;color:var(--bad)">${ic('info',16)}<span>الإدارة لسه محددتش يوم تسجيل الأوردرات</span></div>`}
+// ملف Excel بنفس شكل شيت المخازن: صف 1 أصفر (العدد + إجمالي المبلغ)، صف 2 عناوين رمادي، وكل أوردر صف
+let XLJS=null;
+function xlLoad(){return XLJS||(XLJS=new Promise((ok,no)=>{if(window.ExcelJS)return ok();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=()=>ok();s.onerror=()=>{XLJS=null;no(new Error('مكتبة Excel ماتحملتش، اتأكد من النت'))};document.head.appendChild(s)}))}
+async function xlsxDl(d,rows){await xlLoad();const[y,m,dd]=d.split('-'),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Sheet1');
+ const W=[3.9,22.7,28.1,13,94.6,14.6,12.7,16.9,84.7,16.6,17.1,12,12,12,43.4,8.9,16];W.forEach((w,i)=>ws.getColumn(i+1).width=w);
+ const bd={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}},font={name:'Arial',size:12};
+ const last=Math.max(30,rows.length+2);
+ const r1=ws.getRow(1);r1.height=25.05;[[2,{formula:'COUNTA(C3:C'+last+')'}],[3,'عدد الاوردرات'],[4,{formula:'SUM(L3:L'+last+')'}],[5,'اجمالي المبلغ من غير الشحن']].forEach(([c,v])=>{const x=r1.getCell(c);x.value=v;x.font={...font,bold:true};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}};x.alignment={horizontal:'center',vertical:'middle'};x.border=bd;if(c===4)x.numFmt='#,##0'});
+ const H=['','رقم','الاسم','العدد','المنتجات','التاريخ','المدينة','المحافظة','تفاصيل العنوان','رقم ١','رقم ٢','المبلغ','الشحن','الإجمالي','ملاحظات','الموقع','تأكيد الطلب'];
+ const r2=ws.getRow(2);r2.height=25.05;H.forEach((t,i)=>{const x=r2.getCell(i+1);x.value=t||null;x.font={...font,bold:true};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF666666'}};x.alignment={horizontal:'center',vertical:'middle',wrapText:true};x.border=bd});
+ const dt=new Date(Date.UTC(+y,+m-1,+dd));
+ rows.forEach((o,i)=>{const n=i+3,r=ws.getRow(n);r.height=64.05;const paid=paidOf(o),pm=o.pay&&o.pay.m;
+  const notes=[o.notes||'',paid?'مدفوع '+paid+' '+(PAYM_EN[pm]||'')+' · المطلوب عند الاستلام '+codOf(o):''].filter(Boolean).join(' | ');
+  const V=[i+1,'',o.name||'',+o.count||o.count||'',o.order||'',dt,o.city||'',GOVAR[o.gov]||o.gov||'',o.addr||'',o.phone||'',o.phone2||'',+o.amount||0,+o.delivery||0,{formula:'L'+n+'+M'+n},notes,'',''];
+  V.forEach((v,c)=>{const x=r.getCell(c+1);x.value=v===''?null:v;x.font=font;x.alignment={horizontal:'center',vertical:'middle',wrapText:true};x.border=bd;if(c===5)x.numFmt='dd/mm/yyyy';if(c===9||c===10)x.numFmt='@'});
+  r.getCell(17).dataValidation={type:'list',allowBlank:true,formulae:['"✓,✗"']}});
+ const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=+dd+'.'+(+m)+'.'+y+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);toast('الملف نزل ✓')}
 function sheetV(){const rows=sheetRows(),d=sheetDay(),f=ui.sf||'all',sum=rows.reduce((a,o)=>a+(+o.amount||0),0);
  return `<div class="pagehead"><div><h1>شيت الأوردرات</h1><p>نفس أعمدة شيت Pureté Team Orders (شكل تاب Orders)</p></div><div class="grow"></div>${extLinks()}
  <label style="margin:0">اعرض يوم<input type="date" id="sd" value="${d}"></label></div>
@@ -1080,7 +1097,7 @@ const A={
  sf:el=>{ui.sf=el.dataset.f;render()},
  copySheet:()=>{const t=sheetTSV();if(!t)return toast('مفيش صفوف');copy(t,`اتنسخ ${sheetRows().length} صف ✓ افتح الشيت ودوس Ctrl+V`)},
  setWd:()=>{const v=$('#wd').value;if(!v)return toast('اختار اليوم');S.cfg.workDate=v;ui.sd=v;save();render();toast(`الأوردرات هتتسجل على ${dayName(v)} ✓`)},
- dlSheet:()=>{const d=sheetDay(),[y,m,dd]=d.split('-');const blob=new Blob([sheetCSV()],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${+dd}.${+m}.${y}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},
+ dlSheet:async()=>{const rows=sheetRows();if(!rows.length)return toast('مفيش أوردرات في اليوم ده');toast('بيجهز الملف…');try{await xlsxDl(sheetDay(),rows)}catch(e){toast('مقدرتش أعمل الملف: '+e.message)}},
  cb:el=>{ui.cb=el.dataset.b;render()},
  cc:el=>{ui.cc=el.dataset.c;render()},
  bkNow:async()=>{ui.busy=1;render();try{const r=await fn('backup',{action:'drive'});toast('النسخة اتحفظت في درايف ✓ '+(r.file||''))}catch(e){toast('النسخة مااتحفظتش: '+e.message)}ui.busy=0;render()},
@@ -1435,7 +1452,7 @@ Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612021200';let verNew='';
+const APPVER='202612021300';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
