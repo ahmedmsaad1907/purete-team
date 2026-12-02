@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pureté Team</title>
-<script src="en.js?v=202612022000"></script>
+<script src="en.js?v=202612022100"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#F2F5F9">
@@ -407,7 +407,7 @@ function applyDoc(kind,id,d){
  else if(kind==='cal')upsertBy(S.cal,'id',d);
  else if(kind==='note'){const {ph,...n}=d,l=(S.notes[ph]=S.notes[ph]||[]);const i=l.findIndex(x=>x.ts===n.ts&&x.by===n.by);if(i>=0)l[i]=n;else{l.push(n);l.sort((a,b)=>a.ts.localeCompare(b.ts))}}
  else if(kind==='ann'){const i=S.ann.findIndex(a=>a.ts===d.ts&&a.by===d.by);if(i>=0)S.ann[i]=d;else{S.ann.push(d);S.ann.sort((a,b)=>a.ts.localeCompare(b.ts))}}
- else if(kind==='cfg'){if(id==='main')S.cfg.workDate=d.workDate||'';else if(id==='flags')S.cfg.flags=d||{};else if(id==='guide')HGUIDE=(d&&d.sections)||[];else if(id==='guide_en')HGEN=(d&&d.s)||{};else if(id==='catalog'){PRODUCTS=d.products||[];OFFERS=d.offers||[];KB=d.kb||{};READY=d.ready||[];AI_RULES=d.airules||'';MOD_EN=d.moden||{}}else if(id==='aiuse')S.cfg.aiUse=d;else if(id==='kbdocs'){KBDOCS=d||{};KBC={}}}
+ else if(kind==='cfg'){if(id==='main')S.cfg.workDate=d.workDate||'';else if(id==='flags')S.cfg.flags=d||{};else if(id==='guide')HGUIDE=(d&&d.sections)||[];else if(id==='guide_en')HGEN=(d&&d.s)||{};else if(id==='catalog'){PRODUCTS=d.products||[];OFFERS=d.offers||[];KB=d.kb||{};READY=d.ready||[];AI_RULES=d.airules||'';MOD_EN=d.moden||{}}else if(id==='aiuse')S.cfg.aiUse=d;else if(id==='pnames')PN=d||PN;else if(id==='kbdocs'){KBDOCS=d||{};KBC={}}}
  else if(kind==='kb')S.kb={rules:'',brands:{},...d};
  SNAP.set(kind+'|'+id,stable(kind==='kb'?S.kb:d))}
 const memberUser=m=>({...(m.data||{}),u:m.u,uid:m.uid,role:m.role,...(m.role==='viewer'?{role:'admin',viewer:true,main:false}:{}),active:m.active,deleted:m.deleted});
@@ -465,7 +465,20 @@ const dayName=s=>{const[y,m,d]=s.split('-');return new Date(+y,m-1,+d).toLocaleD
 // الأوردر بيتكتب في الشيت بس بعد التأكيد، وبعدها أي تغيير في حالته بيتحدث هناك
 const SHEETABLE=['confirmed','shipped','delivered','returned'];
 const sheetOn=()=>!!(S.cfg.flags&&S.cfg.flags.sheet);
-function sheetPayload(o){return{oid:String(o.id),ymd:rdateOf(o),brand:SHEET_BRAND[o.brand]||'',platform:PLATFORM_EN[o.src]||o.src||'',count:o.count,order:o.order,name:o.name,city:o.city,gov:o.gov,addr:o.addr,phone:o.phone,phone2:o.phone2,amount:o.amount,delivery:o.delivery,total:o.total,notes:o.notes,moderator:MOD_EN[o.by]||(U(o.by)||{}).name||o.by,status:ST[o.status][0],reason:o.reason||'',paym:PAYM_EN[(o.pay&&o.pay.m)||'cod']+(paidOf(o)&&o.pay.st==='ok'?'':paidOf(o)?' (review)':''),paid:paidOf(o),cod:codOf(o)}}
+// أسماء المنتجات في الشيت زي ما الفريق بيكتبها (عربي قصير). القاموس في cfg/pnames. بيشتغل على أوردرات الموقع بس
+let PN={map:{},bundles:{},scents:{}};
+function pnItems(o){const t=String(o.order||'');if(o.by!=='web')return null;
+ let s=t;const B=Object.keys(PN.bundles||{}).sort((a,b)=>b.length-a.length);B.forEach((k,i)=>{s=s.split(k).join('§B'+i+'§')});
+ const out=[],tail=[];const add=(n,q)=>{const m=String(n).match(/^(\d+)\s+(.+)$/);if(m){q*=+m[1];n=m[2]}const e=out.find(x=>x.n===n);if(e)e.q+=q;else out.push({n,q})};
+ for(let part of s.split(/\s\+\s/)){part=part.trim();if(!part)continue;let q=1,m=part.match(/^(\d+)\s+(.*)$/),rest=m?m[2]:part;if(m)q=+m[1];
+  const bm=rest.match(/^§B(\d+)§\s*(.*)$/);if(bm){(PN.bundles[B[+bm[1]]]||[]).forEach(x=>tail.push([x,q]));rest=bm[2].trim();if(!rest)continue;const m2=rest.match(/^(\d+)\s+(.*)$/);q=m2?+m2[1]:1;rest=m2?m2[2]:rest}
+  rest=rest.trim();const sc=(PN.scents||{})[rest];if(sc){add(sc,q);continue}
+  const en=rest.split(' | ')[0].trim();add((PN.map||{})[en]||(rest.includes(' | ')?rest.split(' | ')[1].trim():rest),q)}
+ tail.forEach(([n,q])=>add(n,q));return out}
+const sheetOrder=o=>{const L=pnItems(o);return L?L.map(x=>(x.q>1?x.q+' ':'')+x.n).join(' + '):o.order};
+const sheetCount=o=>{const L=pnItems(o);return L?L.reduce((a,x)=>a+x.q,0):o.count};
+
+function sheetPayload(o){return{oid:String(o.id),ymd:rdateOf(o),brand:SHEET_BRAND[o.brand]||'',platform:PLATFORM_EN[o.src]||o.src||'',count:sheetCount(o),order:sheetOrder(o),name:o.name,city:o.city,gov:o.gov,addr:o.addr,phone:o.phone,phone2:o.phone2,amount:o.amount,delivery:o.delivery,total:o.total,notes:o.notes,moderator:MOD_EN[o.by]||(U(o.by)||{}).name||o.by,status:ST[o.status][0],reason:o.reason||'',paym:PAYM_EN[(o.pay&&o.pay.m)||'cod']+(paidOf(o)&&o.pay.st==='ok'?'':paidOf(o)?' (review)':''),paid:paidOf(o),cod:codOf(o)}}
 // الرد بييجي من الشيت نفسه: لو رفض أو النت فصل الأوردر بيفضل "مااتبعتش" ويتبعت تاني
 async function sendOrders(list){if(!sheetOn()||!list.length)return false;
  try{await fn('sheet',{orders:list.map(sheetPayload)});list.forEach(o=>{o.sheet=1;const c=S.orders.find(x=>String(x.id)===String(o.id));if(c)c.sheet=1});save();return true}
@@ -963,7 +976,7 @@ async function xlsxDl(d,rows){await xlLoad();const[y,m,dd]=d.split('-'),wb=new E
  const dt=new Date(Date.UTC(+y,+m-1,+dd));
  rows.forEach((o,i)=>{const n=i+3,r=ws.getRow(n);r.height=64.05;const paid=paidOf(o),pm=o.pay&&o.pay.m;
   const notes=[o.notes||'',paid?'مدفوع '+paid+' '+(PAYM_EN[pm]||'')+' · المطلوب عند الاستلام '+codOf(o):''].filter(Boolean).join(' | ');
-  const V=[i+1,'',o.name||'',+o.count||o.count||'',o.order||'',dt,o.city||'',GOVAR[o.gov]||o.gov||'',o.addr||'',o.phone||'',o.phone2||'',+o.amount||0,+o.delivery||0,{formula:'L'+n+'+M'+n},notes,'',''];
+  const V=[i+1,'',o.name||'',+sheetCount(o)||sheetCount(o)||'',sheetOrder(o)||'',dt,o.city||'',GOVAR[o.gov]||o.gov||'',o.addr||'',o.phone||'',o.phone2||'',+o.amount||0,+o.delivery||0,{formula:'L'+n+'+M'+n},notes,'',''];
   V.forEach((v,c)=>{const x=r.getCell(c+1);x.value=v===''?null:v;x.font=font;x.alignment={horizontal:'center',vertical:'middle',wrapText:true};x.border=bd;if(c===5)x.numFmt='dd/mm/yyyy';if(c===9||c===10)x.numFmt='@'});
   r.getCell(17).dataValidation={type:'list',allowBlank:true,formulae:['"✓,✗"']}});
  const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=+dd+'.'+(+m)+'.'+y+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);toast('الملف نزل ✓')}
@@ -1587,7 +1600,7 @@ Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612022000';let verNew='';
+const APPVER='202612022100';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
