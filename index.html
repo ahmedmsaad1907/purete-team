@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pureté Team</title>
-<script src="en.js?v=202612021400"></script>
+<script src="en.js?v=202612021500"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#0F3A6B">
@@ -634,14 +634,25 @@ function orderActs(o){const conf=canConfirm(me)&&(wday()!==NO_CONFIRM_DAY||me.ro
  if(o.status==='confirmed')return b('cancelled','إلغاء');
  return ''}
 function orderMsg(o){return [BRANDS[o.brand]?BRANDS[o.brand].n:'',PLATFORM_EN[o.src]||o.src,'الاسم: '+o.name,'رقم الهاتف: '+o.phone+(o.phone2?' / '+o.phone2:''),'العنوان: '+o.addr,'الاوردر: '+o.order,'عدد المنتجات: '+o.count,'المبلغ: '+o.amount,'الشحن: '+o.delivery,'الاجمالي: '+o.total,paidOf(o)?`مدفوع ${PAYM[o.pay.m]}: ${paidOf(o)}`:'',paidOf(o)?'المطلوب عند الاستلام: '+codOf(o):'',(U(o.by)||{}).code||''].filter(Boolean).join('\n')}
+// تعديل الأوردر: الإدارة والمنجر بس، وقبل ما يتشحن (بعد الشحن بوسطة بتبقى ماسكاه بالبيانات القديمة)
+const canEditO=o=>isMgr(me)&&['pending','noanswer','confirmed'].includes(o.status);
+function oeFormV(o){const f=(k,l,v,t='text',x='')=>`<label ${x}>${l}<input id="oe_${k}" type="${t}" value="${esc(v??'')}" ${t==='tel'?'dir="ltr" inputmode="tel"':''}></label>`;
+ return `<div class="card" style="margin-bottom:16px;border-color:var(--sky)"><h3>${ic('pen')} عدّل الأوردر #${esc(o.id)}</h3>
+ ${o.by==='web'?'<div class="note small" style="margin-bottom:10px">أوردر موقع: التعديل هنا وفي الشيت بس، الأوردر على Shopify مش هيتغير</div>':''}
+ <div class="fg">${f('name','الاسم',o.name,'text','class="w2"')}${f('phone','رقم الهاتف',o.phone,'tel')}${f('phone2','رقم تاني',o.phone2,'tel')}
+ <label>المحافظة<select id="oe_gov"><option value="">اختاري…</option>${GOV.map(g=>`<option value="${g[0]}" ${o.gov===g[0]?'selected':''}>${g[1]}</option>`).join('')}</select></label>${f('city','المنطقة',o.city)}${f('addr','العنوان',o.addr,'text','class="w2"')}
+ <label class="w4">المنتجات<textarea id="oe_order" style="min-height:70px">${esc(o.order||'')}</textarea></label>
+ ${f('count','عدد القطع',o.count,'number')}${f('amount','المبلغ',o.amount,'number')}${f('delivery','الشحن',o.delivery,'number')}${f('total','الإجمالي',o.total,'number')}
+ <label class="w4">ملاحظات للشحن<input id="oe_notes" value="${esc(o.notes||'')}"></label></div>
+ <div class="row" style="gap:8px;margin-top:6px"><button class="btn pri" data-a="oeSave" data-id="${esc(o.id)}" ${ui.busy?'disabled':''}>${ui.busy?'بيحفظ…':'احفظ التعديل'}</button><button class="btn" data-a="oeCan">إلغاء</button><span class="mute small">الإجمالي بيتحسب لوحده = المبلغ + الشحن</span></div></div>`}
 function orderV(){const real=S.orders.find(x=>String(x.id)===String(ui.oid));if(!real)return '<div class="card empty">الأوردر ده مش موجود</div>';
  if(isOwner())return orderOwnerV(real);const o=real;
  const hist=S.orders.filter(x=>x.phone===o.phone&&x!==o),acts=orderActs(o),row=(k,v)=>v===''||v==null?'':`<tr><td class="mute" style="width:130px">${k}</td><td>${v}</td></tr>`;
  return `<div class="pagehead"><div><h1>أوردر #${esc(o.id)}</h1><p>${bchip(o.brand)} ${stchip(o.status)} <span class="chip">${esc(o.src||'')}</span>${o.by==='web'?' <span class="chip sky">من الموقع</span>':''}</p></div><div class="grow"></div>
- <div class="row"><button class="btn sm" data-a="copy" data-t="${esc(orderMsg(o))}">${ic('copy',14)} انسخ رسالة الأوردر</button><button class="btn sm" data-a="go" data-p="${esc(ui.back||'home')}">رجوع</button></div></div>
+ <div class="row">${canEditO(o)&&ui.oe!==o.id?`<button class="btn sm" data-a="oeOpen" data-id="${esc(o.id)}">${ic('pen',14)} عدّل الأوردر</button>`:''}<button class="btn sm" data-a="copy" data-t="${esc(orderMsg(o))}">${ic('copy',14)} انسخ رسالة الأوردر</button><button class="btn sm" data-a="go" data-p="${esc(ui.back||'home')}">رجوع</button></div></div>
  ${stepsV(o)}${naCard(o)}
  ${acts?`<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><b>غيّر الحالة</b><div class="row" style="gap:6px">${acts}</div></div></div>`:''}
- <div class="two"><div class="stack">
+ ${ui.oe===o.id&&canEditO(o)?oeFormV(o):''}<div class="two"><div class="stack">
  <div class="card"><h3>${ic('users')} العميلة</h3>${riskChip(o)}<table class="tbl">${row('الاسم','<b>'+esc(o.name)+'</b>')}${row('الموبايل',`<span dir="ltr">${esc(o.phone)}</span> · <a href="tel:${esc(o.phone)}">اتصال</a> · <a href="https://wa.me/2${esc(o.phone)}" target="_blank">واتساب</a>`)}${o.phone2?row('رقم تاني',`<span dir="ltr">${esc(o.phone2)}</span> · <a href="tel:${esc(o.phone2)}">اتصال</a>`):''}${row('المحافظة',esc(GOVAR[o.gov]||o.gov||''))}${row('المنطقة',esc(o.city))}${row('العنوان',esc(o.addr))}</table>
  ${hist.length?`<button class="btn sm" style="margin-top:10px" data-a="ocust" data-ph="${esc(o.phone)}">${ic('search',14)} ليها ${hist.length} أوردر تاني · شوف تاريخها</button>`:'<p class="mute small" style="margin:10px 0 0">أول أوردر للعميلة دي</p>'}</div>
  <div class="card"><h3>${ic('bag')} الأوردر</h3><table class="tbl">${row('المنتجات',esc(o.order))}${row('عدد القطع',esc(o.count))}${row('المبلغ',money(o.amount))}${row('الشحن',money(o.delivery))}${row('الإجمالي','<b>'+money(o.total)+'</b>')}${row('ملاحظات',esc(o.notes))}${row('سبب الإلغاء/المرتجع',esc(o.reason))}</table></div>
@@ -1445,6 +1456,19 @@ function helpGuideV(){const adm=me.role==='admin',q=norm(ui.hgq||''),L=HGUIDE.ma
  :`<details class="card hgd" data-t="${esc(x.t)}" style="margin-bottom:10px" ${q||(ui.hgo||{})[x.t]?'open':''}><summary data-notr style="cursor:pointer;font-weight:800;font-size:15.5px">${esc(gx(x).t)}</summary><div data-notr style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;line-height:1.95">${esc(gx(x).x)}</div>${adm?`<div class="row" style="margin-top:10px"><span class="mute small">${x.r&&x.r.length?'بيظهر لـ '+x.r.map(r=>ROLES[r]||'المديرين بس').join('، '):'بيظهر للكل'}</span><div class="grow"></div><button class="btn sm ghost" data-a="hgEdit" data-i="${x.i}">تعديل</button></div>`:''}</details>`).join('')||'<div class="card empty">مفيش نتيجة</div>')}
 PAGES.help=helpGuideV;PAGES.notifs=notifsV;PAGES.track=trackV;Object.assign(A,{ttab:el=>{ui.tt=el.dataset.k;render()},tclr:()=>{ui.tq='';render()}});
 async function hgPut(L,msg){const{error}=await sb.from('docs').upsert({kind:'cfg',id:'guide',data:{sections:L}});if(error)return toast('ماتحفظش: '+error.message);HGUIDE=L;ui.hge=null;render();toast(msg)}
+Object.assign(A,{oeOpen:el=>{ui.oe=el.dataset.id;render();scrollTo(0,0)},oeCan:()=>{ui.oe=null;render()},
+ oeSave:async el=>{const o=S.orders.find(x=>String(x.id)===el.dataset.id);if(!o||!canEditO(o))return toast('الأوردر ده مينفعش يتعدل دلوقتي');const g=k=>{const e=$('#oe_'+k);return e?e.value.trim():''};
+  const n={name:g('name'),phone:digits(g('phone')).replace(/\D/g,''),phone2:digits(g('phone2')).replace(/\D/g,''),gov:g('gov'),city:g('city'),addr:g('addr'),order:g('order'),count:+g('count'),amount:+g('amount'),delivery:+g('delivery')||0,notes:g('notes')};
+  n.total=+g('total')&&+g('total')!==(+o.total)?+g('total'):n.amount+n.delivery;
+  if(!n.name)return toast('مفيش اسم');if(!/^01\d{9}$/.test(n.phone))return toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01');if(n.phone2&&!/^01\d{9}$/.test(n.phone2))return toast('الرقم التاني شكله غلط');
+  if(!n.addr)return toast('مفيش عنوان');if(!n.gov)return toast('المحافظة مش واضحة من العنوان: اختاريها');if(!n.order)return toast('مفيش منتجات');
+  if(!(Number.isInteger(n.count)&&n.count>=1))return toast('عدد المنتجات لازم يكون رقم صحيح 1 أو أكتر');if(!(n.amount>0))return toast('المبلغ لازم يكون أكبر من صفر');if(n.delivery<0)return toast('الشحن مينفعش يبقى بالسالب');
+  if(n.amount+n.delivery!==n.total)return toast(`الحساب مش مظبوط: ${n.amount} + ${n.delivery} شحن = ${n.amount+n.delivery} مش ${n.total}`);
+  const L={name:'الاسم',phone:'رقم الهاتف',phone2:'رقم تاني',gov:'المحافظة',city:'المنطقة',addr:'العنوان',order:'المنتجات',count:'عدد القطع',amount:'المبلغ',delivery:'الشحن',total:'الإجمالي',notes:'ملاحظات'};
+  const ch=Object.keys(L).filter(k=>String(o[k]??'')!==String(n[k]??''));if(!ch.length){ui.oe=null;render();return toast('مفيش تغيير')}
+  const old={ymd:rdateOf(o),phone:o.phone,total:o.total},prev={...o},wasSheet=o.sheet;
+  Object.assign(o,n);o.log.push({ts:now(),by:me.u,txt:'عدّل الأوردر: '+ch.map(k=>['order','addr','notes'].includes(k)?L[k]:`${L[k]} ${prev[k]??''} ← ${n[k]}`).join('، ')});ui.oe=null;save();render();
+  if(wasSheet&&sheetOn()){ui.busy=1;try{const r=await fn('sheet',{orders:[{...sheetPayload(o),_edit:old}]});toast(r&&r.added?'اتعدل هنا وفي الشيت ✓':'اتعدل هنا بس مالقيتش صفه في الشيت، عدّله هناك بإيدك')}catch(e){toast('اتعدل هنا بس الشيت ماتحدثش: '+e.message)}ui.busy=0;render()}else toast('اتعدل ✓')}});
 Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))return;I18N.set(I18N.lang==='en'?'ar':'en');try{sessionStorage.verPage=page}catch(e){}location.reload()},hgEdit:el=>{const x=HGUIDE[ui.hge=+el.dataset.i];setKeep('hg_t',x.t);setKeep('hg_x',x.x);render()},hgCan:()=>{ui.hge=null;setKeep('hg_t','');setKeep('hg_x','');render()},
  hgNew:()=>{ui.hgq='';hgPut([...HGUIDE,{t:'قسم جديد',x:'',r:['manager']}],'اتضاف في الآخر، دوس تعديل')},
  hgDel:()=>{if(confirm('تشيل القسم ده من التعليمات؟')){const i=ui.hge;A.hgCan();hgPut(HGUIDE.filter((_,j)=>j!==i),'القسم اتشال')}},
@@ -1452,7 +1476,7 @@ Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612021400';let verNew='';
+const APPVER='202612021500';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
