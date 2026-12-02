@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pureté Team</title>
-<script src="en.js?v=202612021800"></script>
+<script src="en.js?v=202612021900"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#F2F5F9">
@@ -272,6 +272,7 @@ const GOV=[['Cairo','القاهرة',['القاهره']],['Giza','الجيزة',
 const AREAS={Cairo:['مدينه نصر','المعادي','التجمع','الزيتون','شبرا','حلوان','مصر الجديده','المقطم','عين شمس','المرج','الزهراء','الرحاب','مدينتي','العباسيه','وسط البلد','المطريه','حدائق القبه','الشروق','15 مايو','المنيل','السيده زينب'],Giza:['الهرم','فيصل','6 اكتوبر','اكتوبر','الشيخ زايد','الدقي','المهندسين','امبابه','العمرانيه','حدائق الاهرام','بولاق الدكرور','العياط','البدرشين','الحوامديه','الوراق','اوسيم','كرداسه','المنيب'],Alexandria:['سموحه','العجمي','المنتزه','سيدي بشر','ميامي','العصافره','برج العرب','المندره','محرم بك'],Menoufia:['السادات','شبين الكوم','منوف','اشمون'],Gharbia:['طنطا','المحله','كفر الزيات','زفتي'],Dakahlia:['المنصوره','ميت غمر','طلخا'],Sharqia:['الزقازيق','العاشر من رمضان','بلبيس','منيا القمح'],Qalyubia:['بنها','شبرا الخيمه','القناطر','العبور','قليوب'],'Kafr El Sheikh':['بلطيم','دسوق'],Beheira:['دمنهور','كفر الدوار']};
 const GOVAR=Object.fromEntries(GOV.map(g=>[g[0],g[1]]));
 I18N.add(Object.fromEntries(GOV.map(g=>[g[1],g[0]])));
+I18N.add({'سجّلي دخول':'Check in','تسجيل خروج':'Check out','تسجلي خروج دلوقتي؟':'Check out now?','اتسجل دخولك ✓':'Checked in ✓','اتسجل خروجك ✓ تقدري تسجلي دخول تاني في أي وقت':'Checked out ✓ you can check in again any time','برّه دلوقتي · {0}':'Out now · {0}'});
 const langBtn=()=>`<button class="btn sm ghost" data-a="lang" data-notr>${I18N.lang==='en'?'عربي':'English'}</button>`;
 // المنتجات والعروض وتعليمات المساعد متخزنة في قاعدة البيانات (بتتحمل بعد الدخول بس)
 let PRODUCTS=[],OFFERS=[],KB={},READY=[],AI_RULES='',MOD_EN={},KBDOCS={};
@@ -522,6 +523,7 @@ function findOrders(q){q=digits(String(q||'')).trim().replace(/^#/,'');if(!q)ret
 /* ================= الحضور والصلاحيات ================= */
 let AV={};let me=null,page='home',parsed=[],ui={},HGUIDE=[],HGEN={},bootRole='';
 const gx=x=>{const e=I18N.lang==='en'&&HGEN[x.t];return e&&e.src===x.x?e:x};
+const allDay=u=>!!u&&((S.cfg.flags||{}).allday||[]).includes(u.u);
 function curAtt(u){const l=S.att.filter(a=>a.u===u.u).sort((x,y)=>y.in.localeCompare(x.in))[0];if(!l)return null;if(!l.out)return l;if(l.d===today())return l;return null}
 // التسجيل بيفضل لحد الخروج. لو عدى 16 ساعة تبقى نسيت تسجل خروج، ولما تفتح السيستم بتسجل حضور جديد
 const STALE=16*36e5,openAtt=a=>!!a&&!a.out&&Date.now()-new Date(a.in)>STALE;
@@ -533,7 +535,7 @@ const shNm=id=>id==='off'?'إجازة':id?(shType(id)||{}).n||'متغير':'مت
 const shName=a=>{const n=S.sh.a[a.u+'|'+a.in];return n?n.n:a.shift==='morning'||a.shift==='night'?(shType(a.shift)||{}).n||'—':'—'};
 function dayMode(u){if(!isBoss(me))return null;const t=shOf(u.u,today());return ['off','office','remote'].includes(t)?t:null}
 const MODE={office:'من المكتب',remote:'ريموت',off:'يوم إجازة'};
-function lateMin(a){if(!isBoss(me))return 0;const t=S.sh.a[a.u+'|'+a.in]||(['morning','night'].includes(a.shift)?shType(a.shift):null);if(!t||!/^\d\d:\d\d$/.test(t.from||''))return 0;const i=new Date(a.in);let d=i.getHours()*60+i.getMinutes()-(+t.from.slice(0,2)*60+ +t.from.slice(3));if(d>720)d-=1440;if(d<-720)d+=1440;return d>+(t.g??S.sh.types.g??15)?d:0}
+function lateMin(a){if(!isBoss(me)||allDay(U(a.u)))return 0;const t=S.sh.a[a.u+'|'+a.in]||(['morning','night'].includes(a.shift)?shType(a.shift):null);if(!t||!/^\d\d:\d\d$/.test(t.from||''))return 0;const i=new Date(a.in);let d=i.getHours()*60+i.getMinutes()-(+t.from.slice(0,2)*60+ +t.from.slice(3));if(d>720)d-=1440;if(d<-720)d+=1440;return d>+(t.g??S.sh.types.g??15)?d:0}
 const lateTxt=a=>{const m=lateMin(a);return m>=60?`${Math.floor(m/60)} س ${m%60} د`:`${m} د`};
 const isMgr=u=>u.role==='admin'||u.role==='manager';
 const staff=u=>u.role!=='admin'&&u.role!=='owner'; // المالك مش من الفريق: مالوش حضور ولا شغل
@@ -565,8 +567,8 @@ function render(){const a=$('#app');
  ${groups.map(g=>`${g.t?`<div class="navsec">${g.t}</div>`:''}${g.items.map(i=>`<button class="nav ${i.id===page?'on':''}" data-a="go" data-p="${i.id}">${ic(i.i)}<span>${i.l}</span>${i.c?`<span class="cnt">${i.c}</span>`:''}</button>`).join('')}`).join('')}
  <div class="sidefoot"></div></aside>
  <main class="main"><div class="top">${avH(me.u,36,1)}<div class="who"><b>${esc(uname(me.u))}</b><span>${esc(me.title||ROLES[me.role])}</span></div>
- ${at?(at.out?`<span class="chip">${ic('clock',14)} خلصت الشيفت${isBoss(me)?' '+tm(at.out):''}</span>`:`<span class="chip ok">${ic('clock',14)} ${isBoss(me)?`في الشيفت من ${tm(at.in)}${lateMin(at)?` · متأخرة ${lateTxt(at)}`:''}`:'حضورك متسجل ✓'}</span>`):''}
- <span class="chip bad" id="net" style="display:none">مفيش نت: التعديلات هتتحفظ لما يرجع</span><div class="grow"></div>${['admin','manager','mod','owner'].includes(me.role)?`<form data-form="osearch" class="row" style="gap:6px;flex-wrap:nowrap"><input name="q" placeholder="رقم الأوردر أو الموبايل" autocomplete="off" style="width:170px;padding:7px 10px"><button class="btn sm">${ic('search',14)}</button></form>`:''}${at&&!at.out?'<button class="btn sm" data-a="checkout">إنهاء الشيفت</button>':''}${bellV()}${langBtn()}<button class="btn sm ghost" data-a="mypass">${ic('lock',16)} الباسورد</button><button class="btn sm ghost" data-a="logout">${ic('logout',16)} خروج</button></div>
+ ${at?(at.out?allDay(me)?`<button class="btn sm okb" data-a="checkin" data-s="allday">${ic('clock',14)} سجّلي دخول</button>`:`<span class="chip">${ic('clock',14)} خلصت الشيفت${isBoss(me)?' '+tm(at.out):''}</span>`:`<span class="chip ok">${ic('clock',14)} ${isBoss(me)?`في الشيفت من ${tm(at.in)}${lateMin(at)?` · متأخرة ${lateTxt(at)}`:''}`:'حضورك متسجل ✓'}</span>`):''}
+ <span class="chip bad" id="net" style="display:none">مفيش نت: التعديلات هتتحفظ لما يرجع</span><div class="grow"></div>${['admin','manager','mod','owner'].includes(me.role)?`<form data-form="osearch" class="row" style="gap:6px;flex-wrap:nowrap"><input name="q" placeholder="رقم الأوردر أو الموبايل" autocomplete="off" style="width:170px;padding:7px 10px"><button class="btn sm">${ic('search',14)}</button></form>`:''}${at&&!at.out?`<button class="btn sm" data-a="checkout">${allDay(me)?'تسجيل خروج':'إنهاء الشيفت'}</button>`:''}${bellV()}${langBtn()}<button class="btn sm ghost" data-a="mypass">${ic('lock',16)} الباسورد</button><button class="btn sm ghost" data-a="logout">${ic('logout',16)} خروج</button></div>
  <div class="content">${pushBar()}${PAGES[page]()}</div></main></div>`;pageFx(a)}
 let fxPage='';function pageFx(a){if(page===fxPage)return;fxPage=page;const c=a.querySelector('.content');if(c){c.classList.add('pg-in');setTimeout(()=>c.classList.remove('pg-in'),600);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)c.querySelectorAll('.kpi .n').forEach(el=>{const t=el.firstChild;if(!t||t.nodeType!==3)return;const m=t.nodeValue.match(/^(\d[\d,]*)/);if(!m)return;const end=+m[1].replace(/,/g,''),rest=t.nodeValue.slice(m[1].length),comma=m[1].includes(','),t0=performance.now();if(!end)return;const st=k=>{const p=Math.min(1,(k-t0)/450),v=Math.round(end*(1-Math.pow(1-p,3)));if(!t.isConnected)return;t.nodeValue=(comma?v.toLocaleString('en'):v)+rest;if(p<1)requestAnimationFrame(st)};requestAnimationFrame(st)})}const s=a.querySelector('.side'),on=s&&s.querySelector('.nav.on');if(on&&innerWidth<=900)try{on.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})}catch(e){}if(innerWidth<=900)scrollTo({top:0})}
 
@@ -612,7 +614,7 @@ function stats(u,p){const att=S.att.filter(a=>a.u===u.u&&inPeriod(a.d,p)),os=S.o
   rate:ok.length+cn?Math.round(ok.length/(ok.length+cn)*100):null,value:ok.reduce((s,o)=>s+(+o.amount||0),0),
   des:u.role==='designer'?S.design.filter(d=>d.doneAt&&ownerOf(d,'designer')===u.u&&inPeriod(dayOf(d.doneAt),p)).length:0,
   vid:u.role==='creator'?S.videos.filter(v=>v.doneAt&&ownerOf(v,'creator')===u.u&&inPeriod(dayOf(v.doneAt),p)).length:0}}
-function todayChip(u){const a=curAtt(u),mode=dayMode(u);if(!a)return mode==='off'?'<span class="chip">إجازة</span>':'<span class="chip bad">مسجلتش</span>';if(a.out)return '<span class="chip sky">خلصت شيفتها</span>';return '<span class="chip ok">موجودة</span>'+(openAtt(a)?'<div class="small" style="color:var(--warn);margin-top:3px">ماسجلتش خروج</div>':'')}
+function todayChip(u){const a=curAtt(u),mode=dayMode(u);if(!a)return mode==='off'?'<span class="chip">إجازة</span>':'<span class="chip bad">مسجلتش</span>';if(a.out)return allDay(u)?'<span class="chip">برّه دلوقتي · '+tm(a.out)+'</span>':'<span class="chip sky">خلصت شيفتها</span>';return '<span class="chip ok">موجودة</span>'+(openAtt(a)?'<div class="small" style="color:var(--warn);margin-top:3px">ماسجلتش خروج</div>':'')}
 const periodTabs=()=>`<div class="tabs">${Object.entries(PERIODS).map(([k,l])=>`<button class="tab ${(ui.dp||'today')===k?'on':''}" data-a="dp" data-p="${k}">${l}</button>`).join('')}</div>`;
 function workTxt(u,s){if(u.role==='designer')return `<b>${s.des}</b> تصميم اتوافق عليه`;if(u.role==='creator')return `<b>${s.vid}</b> فيديو اتسلّم`;
  return `<b>${s.orders}</b> أوردر · ${s.rate==null?'—':s.rate+'%'} تأكيد · <span class="money">${money(s.value)}</span>`}
@@ -1170,8 +1172,8 @@ const A={
  go:el=>{page=el.dataset.p;render();scrollTo(0,0)},
  pick:el=>{ui.lu=el.dataset.u;render()},
  logout:async()=>{if(dirty||syncing)await sync();await pushOff();await sb.auth.signOut();if(rt)sb.removeChannel(rt);me=null;ui={};parsed=[];bootRole='';S=emptyS();render()},
- checkin:el=>{S.att.filter(a=>a.u===me.u&&!a.out).forEach(a=>{a.out=new Date(Math.min(Date.now(),+new Date(a.in)+8*36e5)).toISOString();a.forgot=1});S.att.push({u:me.u,d:today(),in:now(),out:null,shift:el.dataset.s});save();page='home';render();toast('اتسجل بداية الشيفت ✓')},
- checkout:()=>{if(!confirm('تنهي الشيفت دلوقتي؟'))return;curAtt(me).out=now();save();render();toast('خلصتي شيفتك ✓ اتسجل الخروج')},
+ checkin:el=>{S.att.filter(a=>a.u===me.u&&!a.out).forEach(a=>{a.out=new Date(Math.min(Date.now(),+new Date(a.in)+8*36e5)).toISOString();a.forgot=1});S.att.push({u:me.u,d:today(),in:now(),out:null,shift:el.dataset.s});save();if(!allDay(me)||!$('.main'))page='home';render();toast(allDay(me)?'اتسجل دخولك ✓':'اتسجل بداية الشيفت ✓')},
+ checkout:()=>{const ad=allDay(me);if(!confirm(ad?'تسجلي خروج دلوقتي؟':'تنهي الشيفت دلوقتي؟'))return;curAtt(me).out=now();save();render();toast(ad?'اتسجل خروجك ✓ تقدري تسجلي دخول تاني في أي وقت':'خلصتي شيفتك ✓ اتسجل الخروج')},
  copy:el=>copy(el.dataset.t),
  parse:()=>{ui.pt=$('#pasteBox').value;if(!ui.pt.trim())return toast('الصقي رسالة الأوردر الأول');{const L=parseOrders(ui.pt);if(L.length===1){boxText();if(ui.bm&&ui.bm!=='cod'&&!(+ui.ba>0))return toast('اكتبي المبلغ اللي اتحوّل');if(ui.bm&&ui.bm!=='cod'&&+L[0].total>0&&+ui.ba>+L[0].total)return toast('المبلغ المحوّل أكبر من الإجمالي');L[0]._box=1}else if(L.length>1&&ui.bt)toast('فيه أكتر من أوردر: اختاري الدفع لكل أوردر في كارته');parsed=L;boxSync();boxDraw()}if(!parsed.length)toast('مقدرتش ألاقي أوردر في الرسالة');$('#parsed').innerHTML=parsedV();$('#parsed').scrollIntoView({behavior:'smooth',block:'start'})},
  drop:el=>{parsed.splice(+el.dataset.i,1);$('#parsed').innerHTML=parsedV();boxDraw()},
@@ -1573,7 +1575,7 @@ Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612021800';let verNew='';
+const APPVER='202612021900';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
