@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pureté Team</title>
-<script src="en.js?v=202612021900"></script>
+<script src="en.js?v=202612022000"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#F2F5F9">
@@ -272,12 +272,12 @@ const GOV=[['Cairo','القاهرة',['القاهره']],['Giza','الجيزة',
 const AREAS={Cairo:['مدينه نصر','المعادي','التجمع','الزيتون','شبرا','حلوان','مصر الجديده','المقطم','عين شمس','المرج','الزهراء','الرحاب','مدينتي','العباسيه','وسط البلد','المطريه','حدائق القبه','الشروق','15 مايو','المنيل','السيده زينب'],Giza:['الهرم','فيصل','6 اكتوبر','اكتوبر','الشيخ زايد','الدقي','المهندسين','امبابه','العمرانيه','حدائق الاهرام','بولاق الدكرور','العياط','البدرشين','الحوامديه','الوراق','اوسيم','كرداسه','المنيب'],Alexandria:['سموحه','العجمي','المنتزه','سيدي بشر','ميامي','العصافره','برج العرب','المندره','محرم بك'],Menoufia:['السادات','شبين الكوم','منوف','اشمون'],Gharbia:['طنطا','المحله','كفر الزيات','زفتي'],Dakahlia:['المنصوره','ميت غمر','طلخا'],Sharqia:['الزقازيق','العاشر من رمضان','بلبيس','منيا القمح'],Qalyubia:['بنها','شبرا الخيمه','القناطر','العبور','قليوب'],'Kafr El Sheikh':['بلطيم','دسوق'],Beheira:['دمنهور','كفر الدوار']};
 const GOVAR=Object.fromEntries(GOV.map(g=>[g[0],g[1]]));
 I18N.add(Object.fromEntries(GOV.map(g=>[g[1],g[0]])));
-I18N.add({'سجّلي دخول':'Check in','تسجيل خروج':'Check out','تسجلي خروج دلوقتي؟':'Check out now?','اتسجل دخولك ✓':'Checked in ✓','اتسجل خروجك ✓ تقدري تسجلي دخول تاني في أي وقت':'Checked out ✓ you can check in again any time','برّه دلوقتي · {0}':'Out now · {0}'});
+I18N.add({'مشاهدة بس (كل حاجة)':'View only (everything)','حسابك للمشاهدة بس، مينفعش تعدل':'Your account is view only, you can\'t edit','مين فتح السيستم':'Who opened the system','آخر مرة فتح':'Last opened','مفتحش من أسبوعين':'Not opened in 2 weeks','{0} مرة':'{0} times','بيتسجل كل مرة حد يفتح السيستم أو يرجعله بعد نص ساعة. انت بس اللي شايف الجدول ده.':'Logged every time someone opens the system or comes back after half an hour. Only you see this table.','فتح السيستم (آخر أسبوعين)':'System opens (last 2 weeks)','مفتحش السيستم في الفترة دي':'Did not open the system in this period','آيفون':'iPhone','أندرويد':'Android','كمبيوتر':'Computer','سجّلي دخول':'Check in','تسجيل خروج':'Check out','تسجلي خروج دلوقتي؟':'Check out now?','اتسجل دخولك ✓':'Checked in ✓','اتسجل خروجك ✓ تقدري تسجلي دخول تاني في أي وقت':'Checked out ✓ you can check in again any time','برّه دلوقتي · {0}':'Out now · {0}'});
 const langBtn=()=>`<button class="btn sm ghost" data-a="lang" data-notr>${I18N.lang==='en'?'عربي':'English'}</button>`;
 // المنتجات والعروض وتعليمات المساعد متخزنة في قاعدة البيانات (بتتحمل بعد الدخول بس)
 let PRODUCTS=[],OFFERS=[],KB={},READY=[],AI_RULES='',MOD_EN={},KBDOCS={};
 
-const ROLES={owner:'الإدارة',admin:'مدير (كل الصلاحيات)',manager:'منجر',mod:'مودريتور',designer:'ديزاينر',creator:'كونتنت كرييتور'};
+const ROLES={owner:'الإدارة',admin:'مدير (كل الصلاحيات)',manager:'منجر',viewer:'مشاهدة بس (كل حاجة)',mod:'مودريتور',designer:'ديزاينر',creator:'كونتنت كرييتور'};
 
 // الخميس مفيش تأكيد أوردرات (مفيش شحن الجمعة)، والجمعة بيتأكد الباقي
 const NO_CONFIRM_DAY=4,CATCHUP_DAY=5;
@@ -410,13 +410,13 @@ function applyDoc(kind,id,d){
  else if(kind==='cfg'){if(id==='main')S.cfg.workDate=d.workDate||'';else if(id==='flags')S.cfg.flags=d||{};else if(id==='guide')HGUIDE=(d&&d.sections)||[];else if(id==='guide_en')HGEN=(d&&d.s)||{};else if(id==='catalog'){PRODUCTS=d.products||[];OFFERS=d.offers||[];KB=d.kb||{};READY=d.ready||[];AI_RULES=d.airules||'';MOD_EN=d.moden||{}}else if(id==='aiuse')S.cfg.aiUse=d;else if(id==='kbdocs'){KBDOCS=d||{};KBC={}}}
  else if(kind==='kb')S.kb={rules:'',brands:{},...d};
  SNAP.set(kind+'|'+id,stable(kind==='kb'?S.kb:d))}
-const memberUser=m=>({...(m.data||{}),u:m.u,uid:m.uid,role:m.role,active:m.active,deleted:m.deleted});
+const memberUser=m=>({...(m.data||{}),u:m.u,uid:m.uid,role:m.role,...(m.role==='viewer'?{role:'admin',viewer:true,main:false}:{}),active:m.active,deleted:m.deleted});
 function applyMember(m){if(!m||!m.u)return;const x=memberUser(m),i=S.users.findIndex(u=>u.uid===m.uid);if(i>=0)S.users[i]=x;else S.users.push(x);if(me&&me.uid===m.uid)me=x}
 
 let syncT=null,syncing=false,dirty=false;
 function save(){dirty=true;clearTimeout(syncT);syncT=setTimeout(sync,60)}
 async function sync(){if(!me)return;if(syncing){save();return}syncing=true;dirty=false;
- try{const rows=[];for(const[k,r]of docsOf())if(SNAP.get(k)!==stable(r.data)&&(!isOwner()||r.kind==='ann')&&(r.kind!=='ann'||r.data.by===me.u))rows.push(r); // الإدارة بتبعت رسايل الشات بس، وكل واحد بيرفع رسايله هو بس
+ try{const rows=[];for(const[k,r]of docsOf())if(SNAP.get(k)!==stable(r.data)&&(!isOwner()||r.kind==='ann')&&(r.kind!=='ann'||r.data.by===me.u)&&(!me.viewer||(r.kind==='att'&&r.data.u===me.u)))rows.push(r); // الإدارة بتبعت رسايل الشات بس، وكل واحد بيرفع رسايله هو بس
   if(rows.length){const{error}=await sb.from('docs').upsert(rows.map(r=>({kind:r.kind,id:r.id,data:JSON.parse(JSON.stringify(r.data))})));
    if(error){netState(false);toast('مقدرتش أحفظ آخر تعديل، هجرب تاني لوحدي ('+error.message+')');setTimeout(save,5000)}
    else{netState(true);rows.forEach(r=>SNAP.set(r.kind+'|'+r.id,stable(r.data)))}}}
@@ -447,7 +447,7 @@ async function boot(){const{data:{session}}=await sb.auth.getSession();
  me=S.users.find(u=>u.uid===session.user.id)||null;
  if(!me||!me.active||me.deleted){await sb.auth.signOut();me=null;render();return toast('الحساب ده مقفول أو مش موجود')}
  if(me.role==='admin'&&me.greet&&!me.main&&page==='home')page='ceo';
- I18N.names(S.users.map(u=>uname(u.u)).concat(S.users.map(u=>u.name)));bootRole=me.role;live();render();ntLoad();setTimeout(pushSync,1500)}
+ I18N.names(S.users.map(u=>uname(u.u)).concat(S.users.map(u=>u.name)));bootRole=me.role;live();render();ntLoad();setTimeout(pushSync,1500);logOpen()}
 // استدعاء دوال السيرفر (الشيت والـAI والحسابات)
 async function fn(name,body){const{data,error}=await sb.functions.invoke(name,{body});
  if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}
@@ -538,7 +538,7 @@ const MODE={office:'من المكتب',remote:'ريموت',off:'يوم إجاز�
 function lateMin(a){if(!isBoss(me)||allDay(U(a.u)))return 0;const t=S.sh.a[a.u+'|'+a.in]||(['morning','night'].includes(a.shift)?shType(a.shift):null);if(!t||!/^\d\d:\d\d$/.test(t.from||''))return 0;const i=new Date(a.in);let d=i.getHours()*60+i.getMinutes()-(+t.from.slice(0,2)*60+ +t.from.slice(3));if(d>720)d-=1440;if(d<-720)d+=1440;return d>+(t.g??S.sh.types.g??15)?d:0}
 const lateTxt=a=>{const m=lateMin(a);return m>=60?`${Math.floor(m/60)} س ${m%60} د`:`${m} د`};
 const isMgr=u=>u.role==='admin'||u.role==='manager';
-const staff=u=>u.role!=='admin'&&u.role!=='owner'; // المالك مش من الفريق: مالوش حضور ولا شغل
+const staff=u=>(u.role!=='admin'||!!u.viewer)&&u.role!=='owner'; // المالك مش من الفريق: مالوش حضور ولا شغل
 const isOwner=()=>!!me&&me.role==='owner';
 const maskPh=p=>p?String(p).slice(0,3)+'•••••'+String(p).slice(-3):'';
 const canConfirm=u=>isMgr(u)||(u.confirmAfter&&(wday()===CATCHUP_DAY||(wday()!==NO_CONFIRM_DAY&&new Date().getHours()>=u.confirmAfter)));
@@ -597,7 +597,7 @@ function perModV(){const ppl=S.users.filter(u=>(u.role==='mod'||u.role==='manage
 function attV(){return `<div class="card tblwrap"><div style="padding:18px 20px 6px"><h3>${ic('clock')} الحضور النهارده</h3></div><table class="tbl"><tr><th>الاسم</th><th>الدور</th>${isBoss(me)?'<th>الشيفت</th>':''}<th>دخل</th><th>خرج</th><th>الحالة</th></tr>
  ${S.users.filter(u=>staff(u)&&u.active).map(u=>{const a=curAtt(u),mode=dayMode(u);let st;
  if(!a)st=mode==='off'?'<span class="chip">إجازة</span>':'<span class="chip bad">لسه مسجلتش</span>';else st=todayChip(u)+(lateMin(a)?` <span class="chip warn">اتأخرت ${lateTxt(a)}</span>`:'');
- return `<tr><td class="b">${esc(uname(u.u))}</td><td class="mute">${ROLES[u.role]}${mode?' · '+MODE[mode]:''}</td>${isBoss(me)?`<td>${a?shName(a):shNm(shOf(u.u,today()))}</td>`:''}<td>${a?tm(a.in):'—'}</td><td>${a&&a.out?tm(a.out):'—'}</td><td>${st}</td></tr>`}).join('')}</table></div>`}
+ return `<tr><td class="b">${esc(uname(u.u))}</td><td class="mute">${ROLES[u.viewer?'viewer':u.role]}${mode?' · '+MODE[mode]:''}</td>${isBoss(me)?`<td>${a?shName(a):shNm(shOf(u.u,today()))}</td>`:''}<td>${a?tm(a.in):'—'}</td><td>${a&&a.out?tm(a.out):'—'}</td><td>${st}</td></tr>`}).join('')}</table></div>`}
 // شات الفريق: مفتوح لكل الحسابات (السيرفر بيتأكد إن كل واحد بيكتب باسمه بس: ann_guard)
 function chatL(){return S.ann.slice(-60).reverse().map(a=>`<div class="ann${me&&a.by===me.u?' me':''}"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(a.txt)}</div><div class="m"><span class="avrow">${avH(a.by,18)}${esc(uname(a.by))}</span> · ${dt(a.ts)} ${tm(a.ts)}</div></div>`).join('')||'<div class="mute">مفيش رسايل لسه</div>'}
 function annV(){return `<div class="card"><h3>${ic('info')} شات الفريق</h3><div class="chat" id="chatL">${chatL()}</div>
@@ -621,7 +621,7 @@ function workTxt(u,s){if(u.role==='designer')return `<b>${s.des}</b> تصميم 
 function teamPerfV(){const team=S.users.filter(u=>staff(u)&&u.active);
  return `<div class="card tblwrap"><div style="padding:18px 20px 10px" class="row"><h3 style="margin:0">${ic('users')} شغل الفريق</h3><div class="grow"></div>${periodTabs()}</div>
  <table class="tbl"><tr><th>الاسم</th><th>النهارده</th><th>أيام الحضور</th><th>ساعات</th>${isBoss(me)?'<th>تأخير</th>':''}<th>الشغل</th></tr>
- ${team.map(u=>{const s=stats(u);return `<tr><td><span class="avrow">${avH(u.u,30)}<a href="#" class="b" data-a="person" data-u="${u.u}">${esc(uname(u.u))}</a></span><div class="mute small">${ROLES[u.role]}</div></td><td>${todayChip(u)}</td><td>${s.days}</td><td>${fmtH(s.hours)}</td>${isBoss(me)?`<td>${s.late?`<span class="chip warn">${s.late} مرة</span>`:'<span class="mute">—</span>'}</td>`:''}<td class="small">${workTxt(u,s)}</td></tr>`}).join('')}</table>
+ ${team.map(u=>{const s=stats(u);return `<tr><td><span class="avrow">${avH(u.u,30)}<a href="#" class="b" data-a="person" data-u="${u.u}">${esc(uname(u.u))}</a></span><div class="mute small">${ROLES[u.viewer?'viewer':u.role]}</div></td><td>${todayChip(u)}</td><td>${s.days}</td><td>${fmtH(s.hours)}</td>${isBoss(me)?`<td>${s.late?`<span class="chip warn">${s.late} مرة</span>`:'<span class="mute">—</span>'}</td>`:''}<td class="small">${workTxt(u,s)}</td></tr>`}).join('')}</table>
  <p class="mute small" style="padding:0 20px 14px;margin:0">دوس على أي اسم تشوف تفاصيل حضوره وشغله يوم بيوم.</p></div>`}
 function personV(){const u=U(ui.pu);if(!u||!(isMgr(me)||isOwner()))return '<div class="card empty">مش لاقي الحساب ده</div>';const s=stats(u),p=ui.dp||'today';
  const days=[...Array(14)].map((_,i)=>ymd(new Date(Date.now()-i*864e5)));
@@ -634,7 +634,7 @@ function personV(){const u=U(ui.pu);if(!u||!(isMgr(me)||isOwner()))return '<div 
  else if(u.role==='designer')work=`<div class="card">${S.design.filter(d=>ownerOf(d,'designer')===u.u).map(d=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2)"><div>${bl(d.b)} <b>${esc(d.title)}</b></div><div>${d.status==='done'?`<span class="chip ok">اتوافق ${d.doneAt?dt(d.doneAt):''}</span>`:`<span class="chip">${DST[d.status]}</span>`}</div></div>`).join('')||'<div class="mute">مفيش طلبات</div>'}</div>`;
  else work=`<div class="card">${S.videos.filter(v=>ownerOf(v,'creator')===u.u).map(v=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2)"><div>${bl(v.b)} <b>${esc(v.title)}</b></div><div>${v.stage==='done'?`<span class="chip ok">اتسلّم ${v.doneAt?dt(v.doneAt):''}</span>`:`<span class="chip">${VST[v.stage]}</span>`}</div></div>`).join('')||'<div class="mute">مفيش فيديوهات</div>'}</div>`;
  const wk=u.role==='designer'?kpi('pen',s.des,'تصميم اتوافق عليه'):u.role==='creator'?kpi('video',s.vid,'فيديو اتسلّم'):kpi('bag',`${s.orders}<span class="mute" style="font-size:14px"> · ${s.rate==null?'—':s.rate+'%'} تأكيد</span>`,`أوردر · ${money(s.value)} مؤكد`);
- return `<div class="pagehead"><div class="row" style="gap:14px">${avH(u.u,56,me.u===u.u||me.role==='admin')}<div><h1>${esc(uname(u.u))}</h1><p>${ROLES[u.role]}${isBoss(me)?' · '+shNm(shOf(u.u,today())):''} ${(u.brands||[]).map(bchip).join(' ')}</p></div></div><div class="grow"></div>
+ return `<div class="pagehead"><div class="row" style="gap:14px">${avH(u.u,56,me.u===u.u||me.role==='admin')}<div><h1>${esc(uname(u.u))}</h1><p>${ROLES[u.viewer?'viewer':u.role]}${isBoss(me)?' · '+shNm(shOf(u.u,today())):''} ${(u.brands||[]).map(bchip).join(' ')}</p></div></div><div class="grow"></div>
  <div class="row">${todayChip(u)}<button class="btn sm" data-a="uedit" data-u="${u.u}">تعديل الحساب</button><button class="btn sm" data-a="go" data-p="home">رجوع</button></div></div>
  <div class="row" style="justify-content:space-between;margin-bottom:14px"><h3 style="margin:0">ملخص ${PERIODS[p]}</h3>${periodTabs()}</div>
  <div class="grid g4" style="margin-bottom:16px">${kpi('clock',s.days,'أيام حضور')}${kpi('clock',fmtH(s.hours),'ساعات شغل')}${isBoss(me)?kpi('info',s.late,'مرات تأخير'):''}${wk}</div>
@@ -852,7 +852,7 @@ function ownerV(){const P=OP(),p=ui.dp||P.period||'today',b=ui.ob!==undefined?ui
  <div class="grid g4" style="margin-bottom:16px">${ceoKpi('bag',M.n,'الأوردرات',delta(M.n,Pv.n))}${ceoKpi('sheet',money(M.val),'المبيعات المؤكدة (من غير شحن)',delta(M.val,Pv.val))}${ceoKpi('check',pc(M.rate),'نسبة التأكيد',delta(M.rate,Pv.rate))}${ceoKpi('truck',M.aov?money(Math.round(M.aov)):'—','متوسط الأوردر',delta(M.aov,Pv.aov))}</div>
  <div class="grid g4" style="margin-bottom:16px">${ceoKpi('check',money(M.cash),'فلوس اتحصّلت (اتسلم)',delta(M.cash,Pv.cash))}${ceoKpi('info',pc(M.cn),'نسبة الإلغاء',delta(M.cn,Pv.cn,1))}${ceoKpi('info',pc(M.ret),'نسبة المرتجع',delta(M.ret,Pv.ret,1))}${ceoKpi('users',`${M.n-M.web} <span class="mute" style="font-size:15px">/ ${M.web}</span>`,'شات / موقع')}</div>
  <div class="two" style="margin-bottom:16px"><div class="card"><h3>${ic('info')} محتاج انتباهك</h3>${al.length?al.map(([t,m])=>`<div class="wl ${t==='info'?'':t}" style="margin:6px 0">${t==='bad'?'✕':'!'} ${esc(m)}</div>`).join(''):'<div class="wl ok">✓ كله ماشي تمام، مفيش حاجة محتاجة تدخل منك</div>'}</div>
- <div class="card"><h3>${ic('users')} في الشيفت دلوقتي</h3>${onNow.length?onNow.map(u=>{const a=curAtt(u);return `<div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line2)"><div><b>${esc(uname(u.u))}</b> <span class="mute small">${ROLES[u.role]}</span></div><span class="chip ${lateMin(a)?'warn':'ok'}">من ${tm(a.in)}${lateMin(a)?' · متأخرة':''}</span></div>`}).join(''):'<div class="mute">مفيش حد في الشيفت دلوقتي</div>'}</div></div>
+ <div class="card"><h3>${ic('users')} في الشيفت دلوقتي</h3>${onNow.length?onNow.map(u=>{const a=curAtt(u);return `<div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line2)"><div><b>${esc(uname(u.u))}</b> <span class="mute small">${ROLES[u.viewer?'viewer':u.role]}</span></div><span class="chip ${lateMin(a)?'warn':'ok'}">من ${tm(a.in)}${lateMin(a)?' · متأخرة':''}</span></div>`}).join(''):'<div class="mute">مفيش حد في الشيفت دلوقتي</div>'}</div></div>
  <div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${ic('sheet')} آخر 30 يوم${b?' · '+BRANDS[b].n:''}</h3><span class="mute small">العمود = الأوردرات · الغامق = المؤكد</span></div><div style="display:flex;align-items:flex-end;gap:3px;height:150px;direction:ltr;margin-top:12px">${cnt.map(c=>`<div title="${c.d}: ${c.n} أوردر · ${c.ok} مؤكد" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><div style="height:${Math.round(c.n/mx*100)}%;min-height:${c.n?3:0}px;background:var(--sky);opacity:.35;border-radius:4px 4px 0 0;position:relative"><div style="position:absolute;bottom:0;left:0;right:0;height:${c.n?Math.round(c.ok/c.n*100):0}%;background:var(--navy);border-radius:4px 4px 0 0"></div></div></div>`).join('')}</div><div class="row mute small" style="justify-content:space-between;direction:ltr;margin-top:6px"><span>${dt(days[0])}</span><span>${dt(days[29])}</span></div></div>
  <div class="two" style="margin-bottom:16px"><div class="card tblwrap"><div style="padding:18px 20px 6px"><h3 style="margin:0">${ic('box')} البراندات</h3></div><table class="tbl"><tr><th>البراند</th><th>أوردرات</th><th>تأكيد</th><th>المبيعات</th><th>النصيب</th></tr>${Object.entries(byB).sort((a,c)=>c[1].v-a[1].v||c[1].n-a[1].n).map(([k,x])=>`<tr><td>${k&&BRANDS[k]?bchip(k):'—'}</td><td>${x.n}</td><td>${x.dec?Math.round(x.ok/x.dec*100)+'%':'—'}</td><td class="money">${money(x.v)}</td><td>${M.val?Math.round(x.v/M.val*100)+'%':'—'}</td></tr>`).join('')||'<tr><td class="mute">مفيش</td></tr>'}</table></div>
  ${raceV()}</div>
@@ -994,7 +994,17 @@ function customersV(){const q=digits(ui.cq||'').replace(/\D/g,'');const os=q.len
  <form data-form="cnote" data-ph="${c.phone}" style="margin-top:10px"><textarea name="t" placeholder="اكتبي شكوى أو ملاحظة…" style="min-height:60px"></textarea><button class="btn pri sm" style="margin-top:8px">احفظي</button></form></div></div></div>`:''}`}
 
 /* ---------- الفريق ---------- */
-function teamV(){return `<div class="pagehead"><div><h1>الفريق والحضور</h1></div></div><div class="two"><div class="stack">${teamPerfV()}${attV()}</div><div class="stack">${coverageV()}${isBoss(me)?`<button class="btn wide" data-a="go" data-p="shifts">${ic('clock',16)} مواعيد الشيفتات</button>`:''}</div></div>`}
+// كل مرة حد يفتح السيستم (أو يرجعله بعد نص ساعة) بيتسجل. المدير الأساسي بس يشوف السجل
+function logOpen(){if(!me)return;const k='lo_'+me.u;let t=0;try{t=+localStorage.getItem(k)||0}catch(e){}if(Date.now()-t<30*6e4)return;try{localStorage.setItem(k,Date.now())}catch(e){}
+ const ua=navigator.userAgent,dev=/iPhone|iPad/.test(ua)?'آيفون':/Android/.test(ua)?'أندرويد':'كمبيوتر';sb.from('app_opens').insert({u:me.u,dev}).then(()=>{if(OPN)OPN.t=0})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)logOpen()});
+let OPN=null;async function opensLoad(){if(!me||!me.main)return;if(OPN&&(OPN.busy||Date.now()-OPN.t<6e4))return;OPN={...(OPN||{L:[]}),busy:1};const{data}=await sb.from('app_opens').select('u,ts,dev').gte('ts',new Date(Date.now()-14*864e5).toISOString()).order('ts',{ascending:false}).limit(3000);OPN={L:data||[],t:Date.now()};if(['team','person'].includes(page))renderSoon()}
+function opensV(){if(!me||!me.main)return '';opensLoad();const L=(OPN&&OPN.L)||[],td=today();
+ const rows=S.users.filter(u=>!u.deleted&&u.u!==me.u).map(u=>{const x=L.filter(o=>o.u===u.u);return{u,last:x[0],n:x.filter(o=>dayOf(o.ts)===td).length}}).sort((a,b)=>(b.last?b.last.ts:'').localeCompare(a.last?a.last.ts:''));
+ return `<div class="card"><h3>${ic('clock')} مين فتح السيستم</h3><table class="tbl"><thead><tr><th>الاسم</th><th>آخر مرة فتح</th><th>النهارده</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="avrow">${avH(r.u.u,24)}<a href="#" data-a="person" data-u="${r.u.u}">${esc(uname(r.u.u))}</a></span></td><td>${r.last?`${dt(r.last.ts)} ${tm(r.last.ts)} <span class="mute small">${esc(r.last.dev||'')}</span>`:'<span class="mute">مفتحش من أسبوعين</span>'}</td><td>${r.n?r.n+' مرة':'—'}</td></tr>`).join('')}</tbody></table><p class="mute small" style="margin:8px 0 0">بيتسجل كل مرة حد يفتح السيستم أو يرجعله بعد نص ساعة. انت بس اللي شايف الجدول ده.</p></div>`}
+function opensOfV(u){if(!me||!me.main)return '';opensLoad();const L=((OPN&&OPN.L)||[]).filter(o=>o.u===u).slice(0,20);
+ return `<div class="card"><h3>${ic('clock')} فتح السيستم (آخر أسبوعين)</h3>${L.length?L.map(o=>`<div class="trow">${dayName(dayOf(o.ts))} · ${tm(o.ts)} <span class="mute small">${esc(o.dev||'')}</span></div>`).join(''):'<div class="mute">مفتحش السيستم في الفترة دي</div>'}</div>`}
+function teamV(){return `<div class="pagehead"><div><h1>الفريق والحضور</h1></div></div><div class="two"><div class="stack">${teamPerfV()}${attV()}</div><div class="stack">${opensV()}${coverageV()}${isBoss(me)?`<button class="btn wide" data-a="go" data-p="shifts">${ic('clock',16)} مواعيد الشيفتات</button>`:''}</div></div>`}
 
 /* ---------- المنتجات ---------- */
 // تقسيم المنتجات: عروض وباندلات، بشرة وشفايف، شعر، جسم وريحة
@@ -1141,7 +1151,7 @@ function usersV(){const team=S.users.filter(u=>!u.deleted&&!u.main&&u.uid!==me.u
  ${ui.np?`<div class="card" style="margin-bottom:16px;border-right:4px solid var(--ok)"><h3>${ic('lock')} بيانات دخول ${esc(uname(ui.np.u))}</h3><p class="mute small" style="margin:-4px 0 10px">ابعتهالها. الباسورد مش هيظهر تاني بعد ما تقفل الكارت ده.</p><div class="out" dir="ltr" style="text-align:left">${esc(location.origin)}\nUsername: ${esc(ui.np.u)}\nPassword: ${esc(ui.np.p)}</div><div class="row" style="margin-top:10px"><button class="btn pri sm" data-a="copy" data-t="${esc('لينك السيستم: '+location.origin+location.pathname.replace(/[^/]*$/,'')+'\nاسم الدخول: '+ui.np.u+'\nالباسورد: '+ui.np.p)}">${ic('copy',14)} انسخ</button><button class="btn sm" data-a="npClose">تمام، اقفل</button></div></div>`:''}
  <div class="two"><div class="card tblwrap"><div style="padding:18px 20px 6px" class="row"><h3 style="margin:0">${ic('users')} الفريق (${team.length})</h3><div class="grow"></div><button class="btn pri sm" data-a="unew">+ حساب جديد</button></div>
  <table class="tbl"><tr><th>الاسم</th><th>اسم الدخول</th><th>الدور</th><th>الحرف</th><th>الصفحات</th><th>الحالة</th><th></th></tr>
- ${team.map(u=>`<tr ${ui.eu===u.u?'style="background:var(--sky2)"':''}><td class="b"><span class="avrow">${avH(u.u,28,me.role==='admin')}<a href="#" data-a="person" data-u="${u.u}">${esc(uname(u.u))}</a></span></td><td dir="ltr" style="text-align:right">${esc(u.u)}</td><td>${ROLES[u.role]}</td><td>${esc(u.code||'—')}</td><td>${(u.brands||[]).map(bchip).join(' ')||'—'}</td>
+ ${team.map(u=>`<tr ${ui.eu===u.u?'style="background:var(--sky2)"':''}><td class="b"><span class="avrow">${avH(u.u,28,me.role==='admin')}<a href="#" data-a="person" data-u="${u.u}">${esc(uname(u.u))}</a></span></td><td dir="ltr" style="text-align:right">${esc(u.u)}</td><td>${ROLES[u.viewer?'viewer':u.role]}</td><td>${esc(u.code||'—')}</td><td>${(u.brands||[]).map(bchip).join(' ')||'—'}</td>
  <td>${u.active?'<span class="chip ok">شغال</span>':'<span class="chip bad">مقفول</span>'}</td>
  <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-a="uedit" data-u="${u.u}">تعديل</button><button class="btn sm" data-a="utog" data-u="${u.u}">${u.active?'اقفل':'افتح'}</button><button class="btn sm" data-a="upass" data-u="${u.u}">باسورد</button><button class="btn sm" style="color:var(--bad)" data-a="udel" data-u="${u.u}">شيل</button></div></td></tr>`).join('')}</table>
  <p class="mute small" style="padding:0 20px 14px;margin:0">"اقفل" بيمنع الدخول مؤقتًا. "شيل" بيشيل الحساب من الفريق، بس أوردراته وحضوره القديم بيفضلوا في التقارير.</p></div>
@@ -1150,7 +1160,7 @@ function usersV(){const team=S.users.filter(u=>!u.deleted&&!u.main&&u.uid!==me.u
  <div class="row"><label style="flex:1">اسم الدخول (إنجليزي)<input name="u" required dir="ltr" pattern="[a-z0-9._]+" value="${esc(v.u||'')}" ${e?'readonly style="background:var(--line2)"':''}></label><label style="flex:1">الحرف في الأوردر<input name="code" maxlength="2" dir="ltr" value="${esc(v.code||'')}"></label></div>
  <div class="row"><label style="flex:1">المنصب (للمالك، يظهر جنب اسمه)<input name="title" value="${esc(v.title||'')}" placeholder="مثلاً CEO & Founder"></label><label style="flex:1">اسم الترحيب (للمالك)<input name="greet" value="${esc(v.greet||'')}" placeholder="مثلاً الاسم اللي يظهر في الترحيب"></label></div>
  <label>${e?'باسورد جديد (سيبه فاضي لو مش هتغيره)':'الباسورد (سيبه فاضي والسيستم يعمل واحد)'}<input name="p" autocomplete="new-password" minlength="6"></label>
- <div class="row"><label style="flex:1">الدور<select name="role">${['mod','manager','designer','creator','owner',...(me.main?['admin']:[])].map(r=>`<option value="${r}" ${v.role===r?'selected':''}>${ROLES[r]}</option>`).join('')}</select></label>
+ <div class="row"><label style="flex:1">الدور<select name="role">${['mod','manager','designer','creator','owner','viewer',...(me.main?['admin']:[])].map(r=>`<option value="${r}" ${(v.viewer?'viewer':v.role)===r?'selected':''}>${ROLES[r]}</option>`).join('')}</select></label>
 </div>
  <div class="small b mute" style="margin-bottom:6px">الصفحات اللي ماسكاها (للمودريتور)</div><div class="row" style="margin-bottom:10px">${Object.keys(BRANDS).map(k=>`${chk('b',k,(v.brands||[]).includes(k))}${BRANDS[k].n}</label>`).join('')}</div>
  <div class="small b mute" style="margin-bottom:6px">في شيفت صفحات المسائي بتمسك كمان</div><div class="row" style="margin-bottom:10px">${Object.keys(BRANDS).map(k=>`${chk('nb',k,(v.night||[]).includes(k))}${BRANDS[k].n}</label>`).join('')}</div>
@@ -1164,7 +1174,7 @@ function usersV(){const team=S.users.filter(u=>!u.deleted&&!u.main&&u.uid!==me.u
  <div class="row"><button class="btn pri" data-a="aiPing" ${ui.busy?'disabled':''}>اختبر المساعد</button>${aiOn()?'<button class="btn" data-a="go" data-p="assistant">جرّب المساعد</button>':''}</div></div>
  <div class="card" style="margin-top:16px;max-width:760px"><h3>${ic('dl')} النسخة الاحتياطية</h3><p class="mute small" style="margin:-4px 0 12px">كل يوم الساعة 3 الفجر بتتاخد نسخة من السيستم كله وتتحفظ في درايف بتاعك، في فولدر "Pureté Team Backups" (آخر 60 نسخة).</p><button class="btn pri" data-a="bkNow" ${ui.busy?'disabled':''}>خد نسخة دلوقتي على درايف</button></div>`}
 
-const PAGES={home:homeV,paste:pasteV,myorders:myordersV,confirm:confirmV,shipping:shippingV,sheet:sheetV,customers:customersV,team:teamV,design:designV,videos:videosV,catalog:catalogV,assistant:assistantV,users:usersV,person:personV,aikb:aikbV,order:orderV,oorders:ownerOrdersV,osettings:ownerSetV,ceo:ownerV,ship:shipV};
+const PAGES={home:homeV,paste:pasteV,myorders:myordersV,confirm:confirmV,shipping:shippingV,sheet:sheetV,customers:customersV,team:teamV,design:designV,videos:videosV,catalog:catalogV,assistant:assistantV,users:usersV,person:()=>personV()+(ui.pu?opensOfV(ui.pu):''),aikb:aikbV,order:orderV,oorders:ownerOrdersV,osettings:ownerSetV,ceo:ownerV,ship:shipV};
 
 /* ================= الأحداث ================= */
 const now=()=>new Date().toISOString();
@@ -1241,8 +1251,10 @@ const A={
   try{ui.kbr=await aiReplyReal(ui.kbm,b)}catch(e){toast(e.message)}ui.busy=0;render()},
  upass:async el=>{const u=U(el.dataset.u),p=prompt('اكتب الباسورد الجديد لـ '+uname(u.u)+' (6 حروف على الأقل)\nأو سيبه فاضي والسيستم يعمل واحد:','');if(p===null)return;try{const r=await fn('admin-users',{action:'password',u:u.u,password:p.trim()});ui.np={u:u.u,p:r.password||p.trim()};render();toast('الباسورد اتغير ✓')}catch(e){toast(e.message)}},
  npClose:()=>{ui.np=null;render()}};
-document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;e.preventDefault();A[el.dataset.a]&&A[el.dataset.a](el,e)});
-document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.dataset.form,fd=new FormData(f);
+const VIEW_OK=new Set(['go','person','order','ob','os','dp','psp','amode','bclear','bpage','cb','cc','calb','calo','calw','calm','lbp','lbs','sf','ask','script','ttab','tclr','ocust','copy','copySheet','dlSheet','lang','logout','mypass','ntAll','ntOpen','ntLater','ntSnd','ntTone','ntOwnX','pushOn','pushTest','kbb','kbTry','tp','tpg','checkin','checkout','oeCan','cpcan','hgCan','npClose','opSave']);
+const viewNo=()=>toast('حسابك للمشاهدة بس، مينفعش تعدل');
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;e.preventDefault();if(me&&me.viewer&&!VIEW_OK.has(el.dataset.a)&&!(el.dataset.a==='avUp'&&el.dataset.u===me.u))return viewNo();A[el.dataset.a]&&A[el.dataset.a](el,e)});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.dataset.form,fd=new FormData(f);if(me&&me.viewer&&!['osearch','bsearch','tsearch','cq','login'].includes(k))return viewNo();
  if(k==='login'){const u=String(fd.get('u')).trim().toLowerCase(),p=String(fd.get('p'));ui.busy=1;render();sb.auth.signInWithPassword({email:u+'@'+EMAIL_DOMAIN,password:p}).then(({error})=>{ui.busy=0;if(error){render();return toast(/fetch|network/i.test(error.message)?'مفيش نت':'اسم الدخول أو الباسورد غلط')}page='home';boot()})}
  if(k==='ann'){const t=fd.get('t').trim();if(!t)return;S.ann.push({ts:now(),by:me.u,txt:t.slice(0,2000)});ui.ad='';save();render();toast('الرسالة اتبعتت')}
  if(k==='cq'){ui.cq=fd.get('q').trim();render()}
@@ -1575,7 +1587,7 @@ Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612021900';let verNew='';
+const APPVER='202612022000';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
