@@ -2,12 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pureté Team</title>
-<script src="en.js?v=202612021500"></script>
+<script src="en.js?v=202612021600"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
-<meta name="theme-color" content="#0F3A6B">
+<meta name="theme-color" content="#F2F5F9">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pureté Team">
 <style>
@@ -160,6 +161,67 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--sky3);border-col
 @media(min-width:901px) and (max-height:730px){.nav .cnt{line-height:1.4}}
 @media(min-width:901px) and (max-height:610px){.nav{padding:1px 10px}}
 @media(min-width:901px) and (max-width:1250px){.top{flex-wrap:wrap;padding:10px 20px;gap:8px}.content{padding-left:20px;padding-right:20px}}
+
+/* ===== شكل وحركة (خطوة 31) ===== */
+:root{--glass:rgba(255,255,255,.72);--glassb:rgba(255,255,255,.55);--ease:cubic-bezier(.2,.8,.2,1)}
+body{background:radial-gradient(900px 500px at 100% -10%,#E3F3FC 0%,transparent 60%),radial-gradient(700px 420px at -10% 110%,#EAF0FA 0%,transparent 60%),var(--bg);background-attachment:fixed}
+.top{background:var(--glass);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6)}
+.side{background:rgba(255,255,255,.82);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5)}
+.card,.pcard{transition:box-shadow .25s var(--ease),transform .25s var(--ease),border-color .25s}
+@media(hover:hover){.card.kpi:hover,.tk:hover,.pcard:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(13,35,64,.05),0 12px 28px rgba(13,35,64,.08)}}
+.btn,.tab,.nav,.chip,.tick{transition:background .18s,border-color .18s,color .18s,transform .12s var(--ease),box-shadow .18s}
+.btn:active,.tab:active,.nav:active,.tick:active{transform:scale(.96)}
+.btn.pri,.btn.okb,.btn.sky{box-shadow:0 4px 14px rgba(15,58,107,.18)}
+input,select,textarea{transition:border-color .18s,box-shadow .18s}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px rgba(45,185,236,.15)}
+/* دخول الصفحة */
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.content.pg-in>*{animation:pgIn .42s var(--ease) both}
+.content.pg-in>*:nth-child(2){animation-delay:.04s}.content.pg-in>*:nth-child(3){animation-delay:.08s}.content.pg-in>*:nth-child(4){animation-delay:.12s}.content.pg-in>*:nth-child(5){animation-delay:.16s}.content.pg-in>*:nth-child(n+6){animation-delay:.2s}
+.content.pg-in .grid>*,.content.pg-in .stack>*{animation:pgIn .45s var(--ease) both}
+.content.pg-in .grid>*:nth-child(2){animation-delay:.05s}.content.pg-in .grid>*:nth-child(3){animation-delay:.1s}.content.pg-in .grid>*:nth-child(4){animation-delay:.15s}
+/* نوافذ وتوست */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes popIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.whybg{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);background:rgba(15,30,55,.35);animation:fadeIn .2s ease both}
+.whybg .card{animation:popIn .3s var(--ease) both;box-shadow:0 30px 80px rgba(10,30,60,.25)}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,14px) scale(.96)}to{opacity:1;transform:translate(-50%,0)}}
+.toast{animation:toastIn .32s var(--ease) both;background:rgba(15,58,107,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:14px}
+.ntpop{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:popIn .3s var(--ease) both}
+.authcard{background:rgba(255,255,255,.9);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);animation:popIn .5s var(--ease) both}
+@keyframes spinIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.nav .cnt{animation:spinIn .3s var(--ease) both}
+/* ===== الموبايل ===== */
+@media(max-width:900px){
+ html,body{overscroll-behavior-y:none}
+ input,select,textarea{font-size:16px}
+ .app{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+ .side{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;z-index:30;flex-direction:row;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid rgba(15,58,107,.08);background:var(--glass);backdrop-filter:blur(22px) saturate(1.8);-webkit-backdrop-filter:blur(22px) saturate(1.8);box-shadow:0 -8px 30px rgba(13,35,64,.08);scrollbar-width:none;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
+ .side::-webkit-scrollbar{display:none}
+ .nav{position:relative;flex-direction:column;justify-content:center;gap:3px;min-width:70px;max-width:84px;padding:7px 6px;border-radius:14px;font-size:10.5px;line-height:1.25;text-align:center;white-space:normal;color:#6B7A90;scroll-snap-align:center}
+ .nav span:not(.cnt){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .nav svg{width:21px;height:21px}
+ .nav.on{background:linear-gradient(180deg,rgba(45,185,236,.18),rgba(45,185,236,.08));color:var(--navy)}
+ .nav.on svg{color:var(--sky);transform:translateY(-1px) scale(1.08);transition:transform .25s var(--ease)}
+ .nav .cnt{position:absolute;top:2px;inset-inline-end:8px;margin:0;font-size:9.5px;min-width:17px;padding:0 5px;line-height:16px;box-shadow:0 0 0 2px #fff}
+ .top{position:sticky;top:0;z-index:20;padding:10px 14px;gap:8px;border-bottom:1px solid rgba(15,58,107,.07)}
+ .top .who span{font-size:11px}
+ .top form{order:20;flex-basis:100%}.top form input{width:100%!important;flex:1}
+ .top .btn.ghost{padding:5px 8px}.top .grow{display:none}.top .btn.ghost[data-a=mypass],.top .btn.ghost[data-a=logout]{font-size:0;gap:0;padding:7px;border-radius:12px}.top>.chip{font-size:10.5px;padding:0 8px;order:3}.top .who{flex:1;min-width:84px}.top .who span{display:none}.top .who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top .btn[data-a=checkout]{font-size:11.5px;padding:5px 9px}.top .av{width:34px;height:34px}
+ .content{padding:16px 12px 24px}
+ .pagehead{margin-bottom:14px}.pagehead h1{font-size:20px}
+ .card{padding:16px;border-radius:18px}
+ .kpi .n{font-size:24px}
+ .grid{gap:10px}
+ .tbl{font-size:13px}.tbl td{padding:10px 8px}
+ .whybg{align-items:flex-end;padding:0}
+ .whybg .card{max-width:none;border-radius:22px 22px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+ @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+ .whybg .card{animation:sheetUp .35s var(--ease) both}
+ .toast{bottom:calc(92px + env(safe-area-inset-bottom));max-width:92vw;text-align:center}
+ #verBar{bottom:calc(92px + env(safe-area-inset-bottom))!important}
+ .auth{padding:16px}.authcard{padding:22px;border-radius:24px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -478,7 +540,8 @@ function render(){const a=$('#app');
  <main class="main"><div class="top"><div class="av" style="${me.role==='admin'?'background:var(--sky)':''}">${esc(me.name[0])}</div><div class="who"><b>${esc(uname(me.u))}</b><span>${esc(me.title||ROLES[me.role])}</span></div>
  ${at?(at.out?`<span class="chip">${ic('clock',14)} خلصت الشيفت${isBoss(me)?' '+tm(at.out):''}</span>`:`<span class="chip ok">${ic('clock',14)} ${isBoss(me)?`في الشيفت من ${tm(at.in)}${lateMin(at)?` · متأخرة ${lateTxt(at)}`:''}`:'حضورك متسجل ✓'}</span>`):''}
  <span class="chip bad" id="net" style="display:none">مفيش نت: التعديلات هتتحفظ لما يرجع</span><div class="grow"></div>${['admin','manager','mod','owner'].includes(me.role)?`<form data-form="osearch" class="row" style="gap:6px;flex-wrap:nowrap"><input name="q" placeholder="رقم الأوردر أو الموبايل" autocomplete="off" style="width:170px;padding:7px 10px"><button class="btn sm">${ic('search',14)}</button></form>`:''}${at&&!at.out?'<button class="btn sm" data-a="checkout">إنهاء الشيفت</button>':''}${bellV()}${langBtn()}<button class="btn sm ghost" data-a="mypass">${ic('lock',16)} الباسورد</button><button class="btn sm ghost" data-a="logout">${ic('logout',16)} خروج</button></div>
- <div class="content">${pushBar()}${PAGES[page]()}</div></main></div>`}
+ <div class="content">${pushBar()}${PAGES[page]()}</div></main></div>`;pageFx(a)}
+let fxPage='';function pageFx(a){if(page===fxPage)return;fxPage=page;const c=a.querySelector('.content');if(c){c.classList.add('pg-in');setTimeout(()=>c.classList.remove('pg-in'),900)}const s=a.querySelector('.side'),on=s&&s.querySelector('.nav.on');if(on&&innerWidth<=900)try{on.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})}catch(e){}if(innerWidth<=900)scrollTo({top:0})}
 
 function loginV(){
  return `<div class="auth"><div class="authcard" style="max-width:420px"><div style="float:inline-end">${langBtn()}</div><img src="${LOGO}" alt="Pureté Pharmaceutical">
@@ -1476,7 +1539,7 @@ Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612021500';let verNew='';
+const APPVER='202612021600';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
