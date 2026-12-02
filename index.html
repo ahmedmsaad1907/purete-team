@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pureté Team</title>
-<script src="en.js?v=202612021300"></script>
+<script src="en.js?v=202612021400"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#0F3A6B">
@@ -802,7 +802,7 @@ function shippingV(){const L=recList(),n=recSel().length,done=S.orders.filter(o=
  <div class="card" style="margin-bottom:16px"><h3>${ic('sheet')} مستنيين التسجيل في الشيت <span class="chip ${L.length?'warn':'ok'}">${L.length}</span></h3>
  ${L.length?`<div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap"><label style="margin:0">تاريخ التسجيل (اكتبه أو اختاره)<input type="date" id="recD" value="${ui.rd||today()}" style="width:190px"></label><button class="btn pri" id="recGo" data-a="recGo" ${n&&!ui.saving?'':'disabled'}>${recBtn()}</button><div class="grow"></div><button class="btn sm" data-a="recAll" data-on="1">اختار الكل</button><button class="btn sm" data-a="recAll" data-on="0">شيل الكل</button></div>`:'<div class="mute">مفيش أوردرات مستنية، كله متسجل ✓</div>'}</div>
  ${L.length?tbl(L):''}
- <div class="row" style="justify-content:space-between;margin:20px 0 10px;gap:10px;flex-wrap:wrap"><h3 style="margin:0">اتسجلوا في الشيت (${D.length})</h3><div class="row" style="gap:8px"><label class="row" style="margin:0;gap:6px">يوم<input type="date" id="recF" value="${ui.rf||''}" style="width:160px;margin:0"></label>${ui.rf?'<button class="btn sm" data-a="recFx">كل الأيام</button>':''}${D.length?`<button class="btn sm" data-a="recSync" ${ui.saving?'disabled':''}>حدّث حالتهم في الشيت</button>`:''}</div></div>
+ <div class="row" style="justify-content:space-between;margin:20px 0 10px;gap:10px;flex-wrap:wrap"><h3 style="margin:0">اتسجلوا في الشيت (${D.length})</h3><div class="row" style="gap:8px"><label class="row" style="margin:0;gap:6px">يوم<input type="date" id="recF" value="${ui.rf||''}" style="width:160px;margin:0"></label>${ui.rf?'<button class="btn sm" data-a="recFx">كل الأيام</button>':''}${D.length?``:''}</div></div>
  ${tbl(D.slice(0,100))}
  <p class="mute small" style="margin-top:10px">حالة الشحن (مع الشحن، اتسلم، مرتجع) بتتحدث لوحدها من بوسطة، هنا وفي الشيت.</p>`}
 function myordersV(){return `<div class="pagehead"><div><h1>أوردراتي</h1><p>كل أوردر سجلتيه وحالته لحد ما يوصل</p></div></div>${tbl(S.orders.filter(o=>o.by===me.u).sort((a,b)=>b.ts.localeCompare(a.ts)))}`}
@@ -1452,7 +1452,7 @@ Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612021300';let verNew='';
+const APPVER='202612021400';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
