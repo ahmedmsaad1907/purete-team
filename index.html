@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pureté Team</title>
-<script src="en.js?v=202612031100"></script>
+<script src="en.js?v=202612031200"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#F2F5F9">
@@ -248,6 +248,7 @@ body{background:var(--bg)}
 @media(max-width:900px){.side{background:rgba(255,255,255,.6);backdrop-filter:blur(28px) saturate(1.9);-webkit-backdrop-filter:blur(28px) saturate(1.9)}.nav.on{box-shadow:inset 0 0 0 1px rgba(45,185,236,.25)}}
 @media(prefers-reduced-motion:reduce){body::before,body::after{animation:none}}@media(max-width:900px){body::before,body::after{animation:none;filter:blur(50px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hside{display:flex;flex-direction:column;align-items:flex-end;gap:12px}.hper{display:inline-flex;flex-wrap:wrap;gap:3px;padding:4px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:999px;backdrop-filter:blur(8px)}.hper button{border:0;background:transparent;color:rgba(255,255,255,.82);font:inherit;font-size:13px;font-weight:700;padding:7px 15px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s;white-space:nowrap}.hper button:hover{background:rgba(255,255,255,.14);color:#fff}.hper button.on{background:#fff;color:var(--navy);box-shadow:0 4px 14px rgba(0,0,0,.18)}.hcu{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;font-size:13px;font-weight:700;color:rgba(255,255,255,.85)}.hcu input{width:auto;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;color-scheme:dark}.hcu button{border:0;background:#fff;color:var(--navy);font:inherit;font-size:13px;font-weight:800;padding:7px 16px;border-radius:10px;cursor:pointer}@media(max-width:900px){.hside{align-items:stretch;width:100%}.hper{justify-content:center}.hcu{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -617,7 +618,7 @@ function annV(){return `<div class="card"><h3>${ic('info')} شات الفريق<
  <form data-form="ann" style="margin-top:12px"><textarea name="t" maxlength="2000" placeholder="اكتب رسالة للفريق كله…" style="min-height:60px" oninput="ui.ad=this.value" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();this.form.requestSubmit()}">${esc(ui.ad||'')}</textarea><button class="btn pri sm" style="margin-top:8px">ابعت</button></form></div>`}
 
 /* ================= متابعة الشغل (فترة + أداء كل واحد) ================= */
-const PERIODS={today:'النهارده',week:'آخر 7 أيام',month:'آخر 30 يوم',q:'آخر 90 يوم',cu:'اختار التاريخ'};
+const PERIODS={today:'النهارده',week:'آخر 7 أيام',month:'آخر 30 يوم',q:'آخر 90 يوم',get cu(){if(!ui.df)return 'اختار التاريخ';const s=x=>x.split('-').reverse().slice(0,2).join('/');return ui.df===ui.dt?s(ui.df):s(ui.df)+' - '+s(ui.dt)}};
 function inPeriod(d,p){const[f,t]=rangeOf(p||ui.dp||'today',0);return d>=f&&d<=t}
 function hrs(a){const end=a.out?new Date(a.out):(Date.now()-new Date(a.in)<STALE?new Date():new Date(+new Date(a.in)+8*36e5));return end?Math.max(0,(end-new Date(a.in))/36e5):0}
 const fmtH=h=>h>=1?`${Math.floor(h)} س${Math.round((h%1)*60)?` ${Math.round((h%1)*60)} د`:''}`:`${Math.round(h*60)} د`;
@@ -828,6 +829,7 @@ function orderOwnerV(o){const row=(k,v)=>v===''||v==null?'':`<tr><td class="mute
 // تفضيلاته بتتحفظ على جهازه بس
 const OP=()=>{try{return JSON.parse(localStorage.getItem('ownerPrefs')||'{}')}catch(e){return{}}};
 const setOP=p=>{localStorage.setItem('ownerPrefs',JSON.stringify({...OP(),...p}))};
+function heroPer(p){return `<div class="hper">${Object.entries(PERIODS).map(([k,l])=>`<button class="${p===k?'on':''}" data-a="dp" data-p="${k}">${l}</button>`).join('')}</div>${p==='cu'?`<div class="hcu"><span>من</span><input type="date" id="dpF" value="${ui.df||today()}" max="${today()}"><span>لحد</span><input type="date" id="dpT" value="${ui.dt||today()}" max="${today()}"><button data-a="dpc">اعرض</button></div>`:''}`}
 function rangeOf(p,prev){if(p==='cu'){const f=ui.df||today(),t=ui.dt||today(),F=new Date(f+'T12:00'),T=new Date(t+'T12:00'),n=Math.round((T-F)/864e5)+1,sh=prev?n*864e5:0;return[ymd(new Date(F-sh)),ymd(new Date(T-sh))]}const n=p==='today'?1:p==='week'?7:p==='q'?90:30,end=Date.now()-(prev?n:0)*864e5;return[ymd(new Date(end-(n-1)*864e5)),ymd(new Date(end))]}
 function ordersIn(p,prev,b){const[f,t]=rangeOf(p,prev);return S.orders.filter(o=>{const d=dayOf(o.ts);return d>=f&&d<=t&&(!b||o.brand===b)})}
 function metr(L){const ok=L.filter(o=>OKS.includes(o.status)),dec=L.filter(o=>!['pending','noanswer'].includes(o.status)),okd=L.filter(o=>[...OKS,'returned'].includes(o.status)).length;
@@ -859,9 +861,9 @@ function ownerV(){const P=OP(),p=ui.dp||P.period||'today',b=ui.ob!==undefined?ui
  return `<div class="card" style="background:linear-gradient(135deg,var(--navy),#14508F 70%,#1d6fae);color:#fff;border:0;margin-bottom:16px;padding:26px 28px">
  <div class="row" style="justify-content:space-between;align-items:flex-start"><div><div style="opacity:.8;font-weight:700">${new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}</div>
  <h1 style="color:#fff;margin:6px 0 4px;font-size:30px">${hr>=5&&hr<12?'صباح الخير':hr<17&&hr>=12?'نهارك سعيد':'مساء الخير'} يا ${esc(nm)}</h1><div style="opacity:.9;font-size:16px">يارب تكون بخير النهارده 🤍 ده ملخص الشغل لحد دلوقتي</div></div>
- <div class="row" style="gap:8px"><button class="btn sm" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent" data-a="go" data-p="oorders">${ic('bag',14)} الأوردرات</button><button class="btn sm" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent" data-a="go" data-p="team">${ic('users',14)} الفريق</button></div></div>
+ <div class="hside"><div class="row" style="gap:8px"><button class="btn sm" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent" data-a="go" data-p="oorders">${ic('bag',14)} الأوردرات</button><button class="btn sm" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent" data-a="go" data-p="team">${ic('users',14)} الفريق</button></div>${heroPer(p)}</div></div>
  <div class="grid g4" style="margin-top:20px;gap:10px">${[[p==='today'?'أوردرات النهارده':'الأوردرات · '+PERIODS[p],p==='today'?T.n:M.n],[p==='today'?'اتأكد النهارده':'اتأكد · '+PERIODS[p],p==='today'?T.ok:M.ok],['مستني تأكيد',S.orders.filter(o=>['pending','noanswer'].includes(o.status)&&(!b||o.brand===b)).length],['في الشيفت دلوقتي',onNow.length]].map(([l,v])=>`<div style="background:rgba(255,255,255,.1);border-radius:14px;padding:12px 14px"><div style="opacity:.8;font-size:13px">${l}</div><div style="font-size:26px;font-weight:800">${v}</div></div>`).join('')}</div></div>
- <div class="row" style="margin-bottom:14px;gap:10px;flex-wrap:wrap">${periodTabs()}<div class="tabs"><button class="tab ${!b?'on':''}" data-a="ob" data-b="">كل البراندات</button>${Object.keys(BRANDS).map(k=>`<button class="tab ${b===k?'on':''}" data-a="ob" data-b="${k}">${BRANDS[k].n}</button>`).join('')}</div><div class="grow"></div><span class="mute small">المقارنة مع ${PREVTXT[p]}</span></div>
+ <div class="row" style="margin-bottom:14px;gap:10px;flex-wrap:wrap"><div class="tabs"><button class="tab ${!b?'on':''}" data-a="ob" data-b="">كل البراندات</button>${Object.keys(BRANDS).map(k=>`<button class="tab ${b===k?'on':''}" data-a="ob" data-b="${k}">${BRANDS[k].n}</button>`).join('')}</div><div class="grow"></div><span class="mute small">المقارنة مع ${PREVTXT[p]}</span></div>
  <div class="grid g4" style="margin-bottom:16px">${ceoKpi('bag',M.n,'الأوردرات',delta(M.n,Pv.n))}${ceoKpi('sheet',money(M.val),'المبيعات المؤكدة (من غير شحن)',delta(M.val,Pv.val))}${ceoKpi('check',pc(M.rate),'نسبة التأكيد',delta(M.rate,Pv.rate))}${ceoKpi('truck',M.aov?money(Math.round(M.aov)):'—','متوسط الأوردر',delta(M.aov,Pv.aov))}</div>
  <div class="grid g4" style="margin-bottom:16px">${ceoKpi('check',money(M.cash),'فلوس اتحصّلت (اتسلم)',delta(M.cash,Pv.cash))}${ceoKpi('info',pc(M.cn),'نسبة الإلغاء',delta(M.cn,Pv.cn,1))}${ceoKpi('info',pc(M.ret),'نسبة المرتجع',delta(M.ret,Pv.ret,1))}${ceoKpi('users',`${M.n-M.web} <span class="mute" style="font-size:15px">/ ${M.web}</span>`,'شات / موقع')}</div>
  <div class="two" style="margin-bottom:16px"><div class="card"><h3>${ic('info')} محتاج انتباهك</h3>${al.length?al.map(([t,m])=>`<div class="wl ${t==='info'?'':t}" style="margin:6px 0">${t==='bad'?'✕':'!'} ${esc(m)}</div>`).join(''):'<div class="wl ok">✓ كله ماشي تمام، مفيش حاجة محتاجة تدخل منك</div>'}</div>
@@ -1253,8 +1255,8 @@ const A={
  ocust:el=>{ui.cq=el.dataset.ph;page='customers';render();scrollTo(0,0)},
  order:el=>{if(page!=='order')ui.back=page;ui.oid=el.dataset.id;page='order';render();scrollTo(0,0)},
  person:el=>{ui.pu=el.dataset.u;page='person';render();scrollTo(0,0)},
- dp:el=>{ui.dp=el.dataset.p;render()},
- dpc:()=>{let f=$('#dpF').value,t=$('#dpT').value;if(!f||!t)return toast('اختار التاريخين');if(f>t)[f,t]=[t,f];ui.df=f;ui.dt=t;const s=x=>x.split('-').reverse().slice(0,2).join('/');PERIODS.cu=f===t?s(f):s(f)+' - '+s(t);render()},
+ dp:el=>{ui.dp=el.dataset.p;if(ui.dp==='cu'&&!ui.df)ui.df=ui.dt=today();render()},
+ dpc:()=>{let f=$('#dpF').value,t=$('#dpT').value;if(!f||!t)return toast('اختار التاريخين');if(f>t)[f,t]=[t,f];ui.df=f;ui.dt=t;render()},
  amode:el=>{ui.amode=el.dataset.m;render()},
  ob:el=>{ui.ob=el.dataset.b;render()},
  os:el=>{ui.os=el.dataset.s;render()},
@@ -1601,7 +1603,7 @@ Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612031100';let verNew='';
+const APPVER='202612031200';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
