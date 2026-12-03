@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pureté Team</title>
-<script src="en.js?v=202612031300"></script>
+<script src="en.js?v=202612031400"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#F2F5F9">
@@ -669,7 +669,7 @@ function dashV(){const T=todays(),ok=T.filter(o=>OKS.includes(o.status)),pend=S.
 
 function homeV(){if(me.role==='admin')return dashV();if(isPM(me))return pmHomeV();if(me.role==='owner')return ownerV();const a=curAtt(me),mode=dayMode(me);let body='';
  if(me.role==='manager'){const pend=S.orders.filter(o=>o.status==='pending'||o.status==='noanswer');
-  body=`<div class="grid g3" style="margin-bottom:16px">${kpi('check',pend.length,wday()===NO_CONFIRM_DAY?'أوردرات هتتأكد بكره (الخميس مفيش تأكيد)':'أوردرات مستنية تأكيدك',wday()===NO_CONFIRM_DAY?'':`<button class="btn pri sm" style="margin-top:10px;align-self:flex-start" data-a="go" data-p="confirm">أكّدي دلوقتي</button>`)}${kpi('truck',S.orders.filter(o=>o.status==='confirmed').length,'مؤكدة ولسه متسلمتش للشحن')}${kpi('users',S.users.filter(u=>u.role==='mod'&&onShift(u)).length,'مودريتورز في الشيفت')}</div>
+  body=`<div class="grid g3" style="margin-bottom:16px">${kpi('check',pend.length,wday()===NO_CONFIRM_DAY?'أوردرات هتتأكد بكره (الخميس مفيش تأكيد)':'أوردرات مستنية تأكيدك',wday()===NO_CONFIRM_DAY?'':`<button class="btn pri sm" style="margin-top:10px;align-self:flex-start" data-a="go" data-p="confirm">أكّدي دلوقتي</button>`)}${kpi('truck',S.orders.filter(o=>o.status==='confirmed').length,'مؤكدة ولسه متسلمتش للشحن')}${kpi('users',S.users.filter(u=>u.role==='mod'&&onShift(u)).length,'مودريتورز في الشيفت')}</div>${attnV()}
   <div class="two"><div class="stack">${raceV()}${teamPerfV()}${attV()}</div><div class="stack">${coverageV()}${annV(true)}</div></div>`}
  else if(me.role==='mod'){const br=activeBrands(me),mine=todays().filter(o=>o.by===me.u),offs=OFFERS.filter(o=>br.includes(o.b));
   body=`<div class="two"><div class="stack">
@@ -845,6 +845,7 @@ function barsV(rows,max){max=max||Math.max(1,...rows.map(r=>r[1]));return rows.m
 function alertRow([t,m,L]){const c=t==='info'?'':t,i=t==='bad'?'✕':'!';if(!L||!L.length)return `<div class="wl ${c}" style="margin:6px 0">${i} ${esc(m)}</div>`;
  const it=x=>x.ts?`<a href="#" class="alr" data-a="order" data-id="${esc(x.id)}"><b>#${esc(x.id)}</b><span>${esc(x.name||'')}</span><span>${esc((BRANDS[x.brand]||{}).n||'')}</span><span>${x.status==='noanswer'?'مبتردش · ':''}${Math.max(1,Math.floor((Date.now()-new Date(x.ts))/864e5))} يوم</span><span class="mute">${esc(x.by==='web'?'الموقع':uname(x.by))}</span></a>`:`<div class="alr"><b>${esc(uname(x.u))}</b></div>`;
  return `<details class="wl ${c} aldet" style="margin:6px 0"><summary>${i} ${esc(m)} <span class="alsee">اعرضهم</span></summary><div class="alst">${L.map(it).join('')}</div></details>`}
+function attnV(){const al=ceoAlerts();return `<div class="card" style="margin-bottom:16px"><h3>${ic('info')} محتاج انتباهك</h3>${al.length?al.map(alertRow).join(''):'<div class="wl ok">✓ كله ماشي تمام، مفيش حاجة محتاجة تدخل منك</div>'}</div>`}
 function ceoAlerts(){const A=[],now=Date.now(),old=S.orders.filter(o=>['pending','noanswer'].includes(o.status)&&now-new Date(o.ts)>24*36e5);
  if(old.length)A.push(['warn',`${old.length} أوردر مستني تأكيد من أكتر من يوم`,old.sort((a,b)=>a.ts.localeCompare(b.ts))]);
  const SB=S.orders.filter(shopBad),sb=SB.length;if(sb)A.push(['bad',`${sb} أوردر موقع حالته مااتحدثتش على Shopify`,SB]);
@@ -1607,7 +1608,7 @@ Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612031300';let verNew='';
+const APPVER='202612031400';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
