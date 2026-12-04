@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pureté Team</title>
-<script src="en.js?v=202612031400"></script>
+<script src="en.js?v=202612041000"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#F2F5F9">
@@ -1183,7 +1183,7 @@ function usersV(){const team=S.users.filter(u=>!u.deleted&&!u.main&&u.uid!==me.u
  <div class="row"><label style="flex:1">الدور<select name="role">${['mod','manager','designer','creator','owner','viewer',...(me.main?['admin']:[])].map(r=>`<option value="${r}" ${(v.viewer?'viewer':v.role)===r?'selected':''}>${ROLES[r]}</option>`).join('')}</select></label>
 </div>
  <div class="small b mute" style="margin-bottom:6px">الصفحات اللي ماسكاها (للمودريتور)</div><div class="row" style="margin-bottom:10px">${Object.keys(BRANDS).map(k=>`${chk('b',k,(v.brands||[]).includes(k))}${BRANDS[k].n}</label>`).join('')}</div>
- <div class="small b mute" style="margin-bottom:6px">في شيفت صفحات المسائي بتمسك كمان</div><div class="row" style="margin-bottom:10px">${Object.keys(BRANDS).map(k=>`${chk('nb',k,(v.night||[]).includes(k))}${BRANDS[k].n}</label>`).join('')}</div>
+ <div class="small b mute" style="margin-bottom:6px">في شيفت صفحات المسائي بتمسك كمان</div><div class="row" style="margin-bottom:10px">${Object.keys(BRANDS).map(k=>`${chk('nb',k,(v.night||[]).includes(k))}${BRANDS[k].n}</label>`).join('')}</div>  <div class="row" style="margin-bottom:10px">${chk('cf','1',!!v.confirmAfter)}تقدر تأكد الأوردرات (للمودريتور)</label></div>
 
  <div class="row"><button class="btn pri" style="flex:1">${e?'احفظ التعديل':'اعمل الحساب'}</button>${e?'<button type="button" class="btn" data-a="unew">إلغاء</button>':''}</div></form></div></div>
  <div class="card" style="margin-top:16px;max-width:760px"><h3>${ic('sheet')} شيت Pureté Team Orders ${sheetOn()?'<span class="chip ok">متربط</span>':'<span class="chip">مش متربط</span>'}</h3>
@@ -1288,7 +1288,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.d
  if(k==='dreq'){const t=String((ui.k||{})[k]||'').trim();if(!t)return toast('اكتب الطلب الأول');if(!fd.get('to'))return toast('مفيش حساب شغال يستلم الطلب');const i=t.indexOf('\n'),title=(i<0?t:t.slice(0,i)).trim(),text=i<0?'':t.slice(i+1).trim();setKeep(k,'');S.design.push({id:Date.now(),b:brandIn(t),title,size:'',text,due:'',ts:now(),status:'new',by:me.u,to:fd.get('to'),link:'',comments:[]});save();render();toast('الطلب وصل لـ '+uname(fd.get('to')))}
  if(k==='vreq'){const t=String((ui.k||{})[k]||'').trim();if(!t)return toast('اكتب الطلب الأول');if(!fd.get('to'))return toast('مفيش حساب شغال يستلم الطلب');const i=t.indexOf('\n'),title=(i<0?t:t.slice(0,i)).trim(),text=i<0?'':t.slice(i+1).trim();setKeep(k,'');S.videos.push({id:Date.now(),b:brandIn(t),title,text,stage:'script',due:'',ts:now(),by:me.u,to:fd.get('to')});save();render();toast('الفيديو وصل لـ '+uname(fd.get('to')))}
  if(k==='newuser'){const u=fd.get('u').trim().toLowerCase(),role=fd.get('role');
-  const data={name:fd.get('name').trim(),brands:fd.getAll('b'),night:fd.getAll('nb'),code:String(fd.get('code')||'').toUpperCase(),title:String(fd.get('title')||'').trim(),greet:String(fd.get('greet')||'').trim()};
+  const data={name:fd.get('name').trim(),brands:fd.getAll('b'),night:fd.getAll('nb'),code:String(fd.get('code')||'').toUpperCase(),title:String(fd.get('title')||'').trim(),greet:String(fd.get('greet')||'').trim(),confirmAfter:fd.get('cf')?'1':''};
   if(role==='mod'&&!data.brands.length)return toast('اختار صفحة واحدة على الأقل للمودريتور');
   const pw=String(fd.get('p')||'').trim();if(pw&&pw.length<6)return toast('الباسورد لازم 6 حروف على الأقل');
   const btn=f.querySelector('button.pri');if(btn)btn.disabled=true;
@@ -1608,7 +1608,7 @@ Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612031400';let verNew='';
+const APPVER='202612041000';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
