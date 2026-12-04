@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pureté Team</title>
-<script src="en.js?v=202612041000"></script>
+<script src="en.js?v=202612041100"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#F2F5F9">
@@ -1476,19 +1476,19 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id==='shxU')u
 /* ---------- منافسة الفريق ---------- */
 const isPM=u=>!!u&&u.role==='owner'&&((S.cfg.flags||{}).pm||[]).includes(u.u);
 const credOf=o=>o.cr||o.by;
-const LBS={n:['أوردرات','الأكتر أوردرات'],ok:['اتقفلت','الأكتر تقفيل'],v:['فلوس','الأكتر مبيعات']};
+const LBS={n:['أوردرات','الأكتر أوردرات'],v:['فلوس','الأكتر مبيعات']};
 function raceRows(p){const R={};S.users.filter(u=>u.role==='mod'&&u.active&&!u.deleted).forEach(u=>R[u.u]={u:u.u,n:0,ok:0,v:0,x:0});
- ordersIn(p,0,'').forEach(o=>{const c=credOf(o),U1=U(c);if(!U1||!['mod','manager'].includes(U1.role)||U1.deleted)return;const r=R[c]=R[c]||{u:c,n:0,ok:0,v:0,x:0};if(o.status==='cancelled')r.x++;r.n++;if(OKS.includes(o.status)){r.ok++;r.v+=+o.amount||0}});return Object.values(R)}
-function raceV(){const p=ui.lbp||'week',k=ui.lbs||'ok',L=raceRows(p).sort((a,b)=>b[k]-a[k]||b.v-a.v||b.n-a.n||uname(a.u).localeCompare(uname(b.u))),fm=(x,v)=>x==='v'?money(v):v,medal=['🥇','🥈','🥉'];
+ ordersIn(p,0,'').forEach(o=>{const c=credOf(o),U1=U(c);if(!U1||U1.role!=='mod'||U1.deleted)return;const r=R[c]=R[c]||{u:c,n:0,ok:0,v:0,x:0};if(o.status==='cancelled'){r.x++;return}r.n++;r.v+=+o.amount||0});return Object.values(R)}
+function raceV(){const p=ui.lbp||'week',k=LBS[ui.lbs]?ui.lbs:'n',L=raceRows(p).sort((a,b)=>b[k]-a[k]||b.v-a.v||b.n-a.n||uname(a.u).localeCompare(uname(b.u))),fm=(x,v)=>x==='v'?money(v):v,medal=['🥇','🥈','🥉'];
  const top=x=>{const m=Math.max(0,...L.map(r=>r[x])),w=m?L.filter(r=>r[x]===m):[];return `<div style="background:var(--line2);border-radius:12px;padding:10px 12px;min-width:0"><div class="mute small" style="font-weight:700">${LBS[x][1]}</div><div class="b" style="overflow-wrap:anywhere">${w.length?'👑 '+w.map(r=>esc(uname(r.u))).join('، '):'لسه'}</div><div class="money b" style="color:var(--navy)">${w.length?fm(x,m):'—'}</div></div>`};
  const rank=r=>1+L.filter(z=>z[k]>r[k]).length,mx=Math.max(1,...L.map(r=>r[k])),mine=L.find(r=>r.u===me.u),up=mine&&L.filter(z=>z[k]>mine[k]).pop();
  const msg=mine&&(up?`فاضلك <b>${fm(k,up[k]-mine[k]+(k==='v'?0:1))}${k==='v'?'':' أوردر'}</b> ${k==='v'?'وتلحقي':'وتعدي'} <b>${esc(uname(up.u))}</b> 💪`:mine[k]?'انتي الأولى دلوقتي، حافظي عليها 👑':'ابدئي انتي وخدي المركز الأول 🚀');
  return `<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="margin:0">🏆 منافسة الفريق</h3><div class="tabs">${Object.entries(PERIODS).map(([a,l])=>`<button class="tab ${p===a?'on':''}" data-a="lbp" data-p="${a}">${l}</button>`).join('')}</div></div>
- <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0">${top('n')}${top('ok')}${top('v')}</div>
+ <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0">${top('n')}${top('v')}</div>
  <div class="tabs" style="margin-bottom:8px"><span class="mute small" style="align-self:center">الترتيب حسب</span>${Object.entries(LBS).map(([a,l])=>`<button class="tab ${k===a?'on':''}" data-a="lbs" data-s="${a}">${l[0]}</button>`).join('')}</div>
  ${msg?`<div class="note" style="margin-bottom:8px"><span>${msg}</span></div>`:''}
- ${L.map(r=>`<div style="padding:8px 10px;border-radius:10px;${r.u===me.u?'background:var(--sky2);':''}border-bottom:1px solid var(--line2)"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><div>${r[k]&&medal[rank(r)-1]||`<span class="mute">${rank(r)}</span>`} <b>${esc(uname(r.u))}</b></div><div class="small"><b>${r.n}</b> أوردر · <b>${r.ok}</b> اتقفل${r.n?` (${Math.round(r.ok/r.n*100)}%)`:''} · <b class="money">${money(r.v)}</b></div></div><div style="height:6px;background:var(--line2);border-radius:9px;overflow:hidden;margin-top:5px"><div style="height:100%;width:${Math.round(r[k]/mx*100)}%;background:linear-gradient(90deg,var(--navy),var(--sky))"></div></div></div>`).join('')||'<div class="mute">لسه مفيش مودريتورز</div>'}
- <p class="mute small" style="margin:8px 0 0">اتقفل = اتأكد أو مع الشحن أو اتسلم. الفلوس من غير الشحن، والملغي والمرتجع مش محسوبين فيها. بيتحسب على يوم تسجيل الأوردر.</p></div>`}
+ ${L.map(r=>`<div style="padding:8px 10px;border-radius:10px;${r.u===me.u?'background:var(--sky2);':''}border-bottom:1px solid var(--line2)"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><div>${r[k]&&medal[rank(r)-1]||`<span class="mute">${rank(r)}</span>`} <b>${esc(uname(r.u))}</b></div><div class="small"><b>${r.n}</b> أوردر · <b class="money">${money(r.v)}</b></div></div><div style="height:6px;background:var(--line2);border-radius:9px;overflow:hidden;margin-top:5px"><div style="height:100%;width:${Math.round(r[k]/mx*100)}%;background:linear-gradient(90deg,var(--navy),var(--sky))"></div></div></div>`).join('')||'<div class="mute">لسه مفيش مودريتورز</div>'}
+ <p class="mute small" style="margin:8px 0 0">للمودريتورز بس. بيتحسب كل أوردر اتسجل ما عدا الملغي، والفلوس من غير الشحن، على يوم تسجيل الأوردر.</p></div>`}
 // المنتجات: اتطلب / اتقفل / اتلغى / مرتجع (بعدد القطع)
 function prodRows(L){const R={};L.forEach(o=>String(o.o||'').split(/\s*\+\s*|\n|،|, | \| /).forEach(it=>{const t=it.trim(),m=t.match(/^(\d{1,2})\s*[x×]?\s*(.+)$/i),q=m?+m[1]||1:1,nm=(m?m[2]:t).trim();if(!nm)return;const r=R[norm(nm)]=R[norm(nm)]||{n:nm,b:o.b,q:0,ok:0,x:0,r:0};r.q+=q;if(OKS.includes(o.s))r.ok+=q;else if(o.s==='cancelled')r.x+=q;else if(o.s==='returned')r.r+=q}));return Object.values(R).sort((a,b)=>b.q-a.q)}
 const prodTblV=R=>`<div class="card tblwrap" style="margin-bottom:16px"><div style="padding:18px 20px 6px"><h3 style="margin:0">${ic('box')} أكتر المنتجات طلبًا</h3></div>${R.length?`<div style="overflow-x:auto"><table class="tbl"><tr><th>المنتج</th><th>اتطلب</th><th>اتقفل</th><th>اتلغى</th><th>مرتجع</th></tr>${R.slice(0,15).map(r=>`<tr><td>${BRANDS[r.b]?bchip(r.b):''} <b>${esc(r.n)}</b></td><td class="b">${r.q}</td><td>${r.ok}</td><td>${r.x}</td><td style="${r.r?'color:var(--bad);font-weight:800':''}">${r.r}</td></tr>`).join('')}</table></div>`:'<div class="empty">مفيش أوردرات في الفترة دي</div>'}</div>`;
@@ -1608,7 +1608,7 @@ Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612041000';let verNew='';
+const APPVER='202612041100';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
