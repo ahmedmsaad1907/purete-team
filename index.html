@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pureté Team</title>
-<script src="en.js?v=202612051000"></script>
+<script src="en.js?v=202612051100"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#F2F5F9">
@@ -619,7 +619,7 @@ function annV(){return `<div class="card"><h3>${ic('info')} شات الفريق<
  <form data-form="ann" style="margin-top:12px"><textarea name="t" maxlength="2000" placeholder="اكتب رسالة للفريق كله…" style="min-height:60px" oninput="ui.ad=this.value" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();this.form.requestSubmit()}">${esc(ui.ad||'')}</textarea><button class="btn pri sm" style="margin-top:8px">ابعت</button></form></div>`}
 
 /* ================= متابعة الشغل (فترة + أداء كل واحد) ================= */
-const PERIODS={today:'النهارده',week:'آخر 7 أيام',month:'آخر 30 يوم',q:'آخر 90 يوم',get cu(){if(!ui.df)return 'اختار التاريخ';const s=x=>x.split('-').reverse().slice(0,2).join('/');return ui.df===ui.dt?s(ui.df):s(ui.df)+' - '+s(ui.dt)}};
+const PERIODS={today:'النهارده',yd:'امبارح',week:'آخر 7 أيام',month:'آخر 30 يوم',q:'آخر 90 يوم',get cu(){if(!ui.df)return 'اختار التاريخ';const s=x=>x.split('-').reverse().slice(0,2).join('/');return ui.df===ui.dt?s(ui.df):s(ui.df)+' - '+s(ui.dt)}};
 function inPeriod(d,p){const[f,t]=rangeOf(p||ui.dp||'today',0);return d>=f&&d<=t}
 function hrs(a){const end=a.out?new Date(a.out):(Date.now()-new Date(a.in)<STALE?new Date():new Date(+new Date(a.in)+8*36e5));return end?Math.max(0,(end-new Date(a.in))/36e5):0}
 const fmtH=h=>h>=1?`${Math.floor(h)} س${Math.round((h%1)*60)?` ${Math.round((h%1)*60)} د`:''}`:`${Math.round(h*60)} د`;
@@ -633,8 +633,8 @@ function todayChip(u){const a=curAtt(u),mode=dayMode(u);if(!a)return mode==='off
 const periodTabs=()=>`<div class="tabs">${Object.entries(PERIODS).map(([k,l])=>`<button class="tab ${(ui.dp||'today')===k?'on':''}" data-a="dp" data-p="${k}">${l}</button>`).join('')}${ui.dp==='cu'?`<span class="row" style="gap:6px;align-items:center;padding:0 6px"><span class="small mute">من</span><input type="date" id="dpF" value="${ui.df||today()}" max="${today()}" style="width:auto;padding:4px 8px"><span class="small mute">لحد</span><input type="date" id="dpT" value="${ui.dt||today()}" max="${today()}" style="width:auto;padding:4px 8px"><button class="btn pri sm" data-a="dpc">اعرض</button></span>`:''}</div>`;
 function workTxt(u,s){if(u.role==='designer')return `<b>${s.des}</b> تصميم اتوافق عليه`;if(u.role==='creator')return `<b>${s.vid}</b> فيديو اتسلّم`;
  return `<b>${s.orders}</b> أوردر · ${s.rate==null?'—':s.rate+'%'} تأكيد · <span class="money">${money(s.value)}</span>`}
-function teamPerfV(){const team=S.users.filter(u=>staff(u)&&u.active);
- return `<div class="card tblwrap"><div style="padding:18px 20px 10px" class="row"><h3 style="margin:0">${ic('users')} شغل الفريق</h3><div class="grow"></div>${periodTabs()}</div>
+function teamPerfV(nt){const team=S.users.filter(u=>staff(u)&&u.active);
+ return `<div class="card tblwrap"><div style="padding:18px 20px 10px" class="row"><h3 style="margin:0">${ic('users')} شغل الفريق</h3><div class="grow"></div>${nt?'':periodTabs()}</div>
  <table class="tbl"><tr><th>الاسم</th><th>النهارده</th><th>أيام الحضور</th><th>ساعات</th>${isBoss(me)?'<th>تأخير</th>':''}<th>الشغل</th></tr>
  ${team.map(u=>{const s=stats(u);return `<tr><td><span class="avrow">${avH(u.u,30)}<a href="#" class="b" data-a="person" data-u="${u.u}">${esc(uname(u.u))}</a></span><div class="mute small">${ROLES[u.viewer?'viewer':u.role]}</div></td><td>${todayChip(u)}</td><td>${s.days}</td><td>${fmtH(s.hours)}</td>${isBoss(me)?`<td>${s.late?`<span class="chip warn">${s.late} مرة</span>`:'<span class="mute">—</span>'}</td>`:''}<td class="small">${workTxt(u,s)}</td></tr>`}).join('')}</table>
  <p class="mute small" style="padding:0 20px 14px;margin:0">دوس على أي اسم تشوف تفاصيل حضوره وشغله يوم بيوم.</p></div>`}
@@ -660,11 +660,11 @@ function personV(){const u=U(ui.pu);if(!u||!(isMgr(me)||isOwner()))return '<div 
 // تنبيه لو أوردرات الموقع بطّلت تنزل (Shopify بيوقف الربط لوحده لو فشل كتير)
 function webHealthV(){const w=S.orders.filter(o=>o.by==='web');if(!w.length)return '';const last=w.reduce((m,o)=>o.ts>m?o.ts:m,'');const h=(Date.now()-new Date(last))/36e5;
  return h>24?`<div class="note" style="margin-bottom:16px;background:var(--badbg);border-color:#F5C9C4;color:var(--bad)">${ic('info',16)}<span><b>مفيش أوردرات نزلت من الموقع من ${Math.floor(h)} ساعة.</b> لو فيه أوردرات على Shopify ومش ظاهرة هنا، يبقى الربط وقف: افتح Shopify > Settings > Notifications > Webhooks واتأكد إن الاتنين موجودين.</span></div>`:''}
-function dashV(){const T=todays(),ok=T.filter(o=>OKS.includes(o.status)),pend=S.orders.filter(o=>o.status==='pending'||o.status==='noanswer');
+function dashV(){const p=ui.dp||'today',T=ordersIn(p,0,''),ok=T.filter(o=>OKS.includes(o.status)),pend=S.orders.filter(o=>o.status==='pending'||o.status==='noanswer');
  const here=S.users.filter(u=>staff(u)&&u.active&&onShift(u)).length,all=S.users.filter(u=>staff(u)&&u.active).length,rev=S.design.filter(d=>d.status==='review'),hr=new Date().getHours();
- return `<div class="pagehead"><div><h1>${hr>=5&&hr<15?'صباح الفل':'مساء الفل'} يا ${esc(String(me.greet||me.name||'').split(' ')[0])}</h1><p>كل اللي بيحصل في التيم النهارده في صفحة واحدة</p></div></div>${webHealthV()}${shopAlertV()}
- <div class="grid g4" style="margin-bottom:16px">${kpi('users',`${here}<span class="mute" style="font-size:15px"> / ${all}</span>`,'في الشيفت دلوقتي')}${kpi('bag',T.length,'أوردرات النهارده')}${kpi('check',pend.length,'مستنية تأكيد')}${kpi('sheet',money(ok.reduce((a,o)=>a+(+o.amount||0),0)),'المبلغ المؤكد من غير الشحن')}</div>
- <div class="two"><div class="stack">${teamPerfV()}${attV()}</div><div class="stack">${raceV()}${tasksDashV()}${bostaDashV()}${payCardV(S.orders.filter(o=>inPeriod(dayOf(o.ts))),'المدفوع أونلاين · '+PERIODS[ui.dp||'today'])}${coverageV()}
+ return `<div class="pagehead"><div><h1>${hr>=5&&hr<15?'صباح الفل':'مساء الفل'} يا ${esc(String(me.greet||me.name||'').split(' ')[0])}</h1><p>كل اللي بيحصل في التيم في صفحة واحدة</p></div><div class="grow"></div>${periodTabs()}</div>${webHealthV()}${shopAlertV()}
+ <div class="grid g4" style="margin-bottom:16px">${kpi('users',`${here}<span class="mute" style="font-size:15px"> / ${all}</span>`,'في الشيفت دلوقتي')}${kpi('bag',T.length,'الأوردرات · '+PERIODS[p])}${kpi('check',pend.length,'مستنية تأكيد')}${kpi('sheet',money(ok.reduce((a,o)=>a+(+o.amount||0),0)),'المبلغ المؤكد من غير الشحن · '+PERIODS[p])}</div>
+ <div class="two"><div class="stack">${teamPerfV(1)}${attV()}</div><div class="stack">${raceV(p)}${tasksDashV()}${bostaDashV()}${payCardV(S.orders.filter(o=>inPeriod(dayOf(o.ts))),'المدفوع أونلاين · '+PERIODS[ui.dp||'today'])}${coverageV()}
  <div class="card"><h3>${ic('pen')} تصميمات مستنية موافقتك</h3>${rev.length?rev.map(d=>`<div class="row" style="justify-content:space-between;margin-bottom:8px"><div>${bl(d.b)} <b>${esc(d.title)}</b></div><button class="btn sm" data-a="go" data-p="design">افتح</button></div>`).join(''):'<div class="mute">مفيش حاجة مستنياك</div>'}</div>${annV(true)}</div></div>`}
 
 function homeV(){if(me.role==='admin')return dashV();if(isPM(me))return pmHomeV();if(me.role==='owner')return ownerV();const a=curAtt(me),mode=dayMode(me);let body='';
@@ -831,7 +831,7 @@ function orderOwnerV(o){const row=(k,v)=>v===''||v==null?'':`<tr><td class="mute
 const OP=()=>{try{return JSON.parse(localStorage.getItem('ownerPrefs')||'{}')}catch(e){return{}}};
 const setOP=p=>{localStorage.setItem('ownerPrefs',JSON.stringify({...OP(),...p}))};
 function heroPer(p){return `<div class="hper">${Object.entries(PERIODS).map(([k,l])=>`<button class="${p===k?'on':''}" data-a="dp" data-p="${k}">${l}</button>`).join('')}</div>${p==='cu'?`<div class="hcu"><span>من</span><input type="date" id="dpF" value="${ui.df||today()}" max="${today()}"><span>لحد</span><input type="date" id="dpT" value="${ui.dt||today()}" max="${today()}"><button data-a="dpc">اعرض</button></div>`:''}`}
-function rangeOf(p,prev){if(p==='cu'){const f=ui.df||today(),t=ui.dt||today(),F=new Date(f+'T12:00'),T=new Date(t+'T12:00'),n=Math.round((T-F)/864e5)+1,sh=prev?n*864e5:0;return[ymd(new Date(F-sh)),ymd(new Date(T-sh))]}const n=p==='today'?1:p==='week'?7:p==='q'?90:30,end=Date.now()-(prev?n:0)*864e5;return[ymd(new Date(end-(n-1)*864e5)),ymd(new Date(end))]}
+function rangeOf(p,prev){if(p==='cu'){const f=ui.df||today(),t=ui.dt||today(),F=new Date(f+'T12:00'),T=new Date(t+'T12:00'),n=Math.round((T-F)/864e5)+1,sh=prev?n*864e5:0;return[ymd(new Date(F-sh)),ymd(new Date(T-sh))]}if(p==='yd'){const d=ymd(new Date(Date.now()-(prev?2:1)*864e5));return[d,d]}const n=p==='today'?1:p==='week'?7:p==='q'?90:30,end=Date.now()-(prev?n:0)*864e5;return[ymd(new Date(end-(n-1)*864e5)),ymd(new Date(end))]}
 function ordersIn(p,prev,b){const[f,t]=rangeOf(p,prev);return S.orders.filter(o=>{const d=dayOf(o.ts);return d>=f&&d<=t&&(!b||o.brand===b)})}
 function metr(L){const ok=L.filter(o=>OKS.includes(o.status)),dec=L.filter(o=>!['pending','noanswer'].includes(o.status)),okd=L.filter(o=>[...OKS,'returned'].includes(o.status)).length;
  const del=L.filter(o=>o.status==='delivered'),ret=L.filter(o=>o.status==='returned').length;
@@ -1483,11 +1483,11 @@ const credOf=o=>o.cr||o.by;
 const LBS={n:['أوردرات','الأكتر أوردرات'],v:['فلوس','الأكتر مبيعات']};
 function raceRows(p){const R={};S.users.filter(u=>u.role==='mod'&&u.active&&!u.deleted).forEach(u=>R[u.u]={u:u.u,n:0,ok:0,v:0,x:0});
  ordersIn(p,0,'').forEach(o=>{const c=credOf(o),U1=U(c);if(!U1||U1.role!=='mod'||U1.deleted)return;const r=R[c]=R[c]||{u:c,n:0,ok:0,v:0,x:0};if(o.status==='cancelled'){r.x++;return}r.n++;r.v+=+o.amount||0});return Object.values(R)}
-function raceV(){const p=ui.lbp||'week',k=LBS[ui.lbs]?ui.lbs:'n',L=raceRows(p).sort((a,b)=>b[k]-a[k]||b.v-a.v||b.n-a.n||uname(a.u).localeCompare(uname(b.u))),fm=(x,v)=>x==='v'?money(v):v,medal=['🥇','🥈','🥉'];
+function raceV(pp){const p=pp||ui.lbp||'week',k=LBS[ui.lbs]?ui.lbs:'n',L=raceRows(p).sort((a,b)=>b[k]-a[k]||b.v-a.v||b.n-a.n||uname(a.u).localeCompare(uname(b.u))),fm=(x,v)=>x==='v'?money(v):v,medal=['🥇','🥈','🥉'];
  const top=x=>{const m=Math.max(0,...L.map(r=>r[x])),w=m?L.filter(r=>r[x]===m):[];return `<div style="background:var(--line2);border-radius:12px;padding:10px 12px;min-width:0"><div class="mute small" style="font-weight:700">${LBS[x][1]}</div><div class="b" style="overflow-wrap:anywhere">${w.length?'👑 '+w.map(r=>esc(uname(r.u))).join('، '):'لسه'}</div><div class="money b" style="color:var(--navy)">${w.length?fm(x,m):'—'}</div></div>`};
  const rank=r=>1+L.filter(z=>z[k]>r[k]).length,mx=Math.max(1,...L.map(r=>r[k])),mine=L.find(r=>r.u===me.u),up=mine&&L.filter(z=>z[k]>mine[k]).pop();
  const msg=mine&&(up?`فاضلك <b>${fm(k,up[k]-mine[k]+(k==='v'?0:1))}${k==='v'?'':' أوردر'}</b> ${k==='v'?'وتلحقي':'وتعدي'} <b>${esc(uname(up.u))}</b> 💪`:mine[k]?'انتي الأولى دلوقتي، حافظي عليها 👑':'ابدئي انتي وخدي المركز الأول 🚀');
- return `<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="margin:0">🏆 منافسة الفريق</h3><div class="tabs">${Object.entries(PERIODS).map(([a,l])=>`<button class="tab ${p===a?'on':''}" data-a="lbp" data-p="${a}">${l}</button>`).join('')}</div></div>
+ return `<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="margin:0">🏆 منافسة الفريق</h3>${pp?'<span class="chip">'+esc(PERIODS[p])+'</span>':`<div class="tabs">${Object.entries(PERIODS).map(([a,l])=>`<button class="tab ${p===a?'on':''}" data-a="lbp" data-p="${a}">${l}</button>`).join('')}</div>`}</div>
  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0">${top('n')}${top('v')}</div>
  <div class="tabs" style="margin-bottom:8px"><span class="mute small" style="align-self:center">الترتيب حسب</span>${Object.entries(LBS).map(([a,l])=>`<button class="tab ${k===a?'on':''}" data-a="lbs" data-s="${a}">${l[0]}</button>`).join('')}</div>
  ${msg?`<div class="note" style="margin-bottom:8px"><span>${msg}</span></div>`:''}
@@ -1612,7 +1612,7 @@ Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612051000';let verNew='';
+const APPVER='202612051100';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
