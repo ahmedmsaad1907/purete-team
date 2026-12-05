@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pureté Team</title>
-<script src="en.js?v=202612051200"></script>
+<script src="en.js?v=202612051300"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#F2F5F9">
@@ -848,7 +848,7 @@ function alertRow([t,m,L]){const c=t==='info'?'':t,i=t==='bad'?'✕':'!';if(!L||
 function attnV(){const al=ceoAlerts();return `<div class="card" style="margin-bottom:16px"><h3>${ic('info')} محتاج انتباهك</h3>${al.length?al.map(alertRow).join(''):'<div class="wl ok">✓ كله ماشي تمام، مفيش حاجة محتاجة تدخل منك</div>'}</div>`}
 function ceoAlerts(){const A=[],now=Date.now(),old=S.orders.filter(o=>['pending','noanswer'].includes(o.status)&&now-new Date(o.ts)>24*36e5);
  if(old.length)A.push(['warn',`${old.length} أوردر مستني تأكيد من أكتر من يوم`,old.sort((a,b)=>a.ts.localeCompare(b.ts))]);
- const SB=S.orders.filter(shopBad),sb=SB.length;if(sb)A.push(['bad',`${sb} أوردر موقع حالته مااتحدثتش على Shopify`,SB]);
+ const NS=bostaOn()?noShip():[];if(NS.length)A.push(['bad',`${NS.length} أوردر اتأكد من أكتر من يومين ومش لاقيين شحنته على بوسطة`,NS]);  const SB=S.orders.filter(shopBad),sb=SB.length;if(sb)A.push(['bad',`${sb} أوردر موقع حالته مااتحدثتش على Shopify`,SB]);
  const w=S.orders.filter(o=>o.by==='web');if(w.length){const h=(now-new Date(w.reduce((m,o)=>o.ts>m?o.ts:m,'')))/36e5;if(h>24)A.push(['bad',`مفيش أوردرات نزلت من الموقع من ${Math.floor(h)} ساعة`])}
  const RK=S.orders.filter(o=>['pending','noanswer'].includes(o.status)&&custRisk(o)),risky=RK.length;if(risky)A.push(['warn',`${risky} أوردر مستني تأكيد لعميلات ليهم مرتجع أو استلام ضعيف`,RK]);
  const AB=S.users.filter(u=>staff(u)&&u.active&&!u.deleted&&dayMode(u)!=='off'&&!curAtt(u)),absent=AB.length;if(absent&&isBoss(me))A.push(['info',`${absent} من الفريق لسه مسجلوش حضور النهارده`,AB]);
@@ -1612,7 +1612,7 @@ Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه
 document.addEventListener('input',e=>{if(e.target.id!=='hgq')return;ui.hgq=e.target.value;const p=e.target.selectionStart;render();const i=$('#hgq');i.focus();i.setSelectionRange(p,p)});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('hgd')&&t.isConnected&&!ui.hgq)(ui.hgo=ui.hgo||{})[t.dataset.t]=t.open},true);
 /* ---------- النسخة الجديدة توصل لوحدها ---------- */
-const APPVER='202612051200';let verNew='';
+const APPVER='202612051300';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
