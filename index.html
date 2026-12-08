@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pureté Team</title>
-<script src="en.js?v=202612081300"></script>
+<script src="en.js?v=202612081400"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#F2F5F9">
@@ -1677,7 +1677,7 @@ function pfCalc(u){const R=PF.C['*']||{},sal=+((PF.C[u]||{}).sal)||+R.sal||4000,
 function pfItems(u){return[...PF.A.filter(x=>x.u===u).map(x=>({...x,auto:1,st:'ok'})),...PF.L.filter(x=>x.u===u&&(x.st!=='void'||pfStaff(me)))].sort((a,b)=>String(b.d).localeCompare(String(a.d)))}
 function pfRow(x){const own=!x.auto&&x.u===me.u,jd=!x.auto&&pfJudge(me)&&x.u!==me.u,ja=x.auto&&pfJudge(me)&&x.u!==me.u;
  const stc=x.auto?'':x.st==='pending'?' <span class="chip warn">مستنية موافقة</span>':x.st==='void'?' <span class="chip">اتلغت</span>':'';
- return `<div style="padding:10px 0;border-bottom:1px solid var(--line2)"><div class="row" style="justify-content:space-between;gap:8px"><div><b>${PFT[x.t]}${x.mins?` ${x.mins} دقيقة`:''}</b> <span class="mute small">${esc(x.d)}${x.auto?' · من الحضور':x.by?' · سجلتها '+esc(uname(x.by)):''}</span>${stc}</div><span class="chip ${x.st==='void'?'':'bad'}">-${x.pts} نقطة</span></div>
+ return `<div style="padding:10px 0;border-bottom:1px solid var(--line2)"><div class="row" style="justify-content:space-between;gap:8px"><div><b>${PFT[x.t]}${x.mins?` ${x.mins} دقيقة`:''}</b> <span class="mute small">${esc(x.d)}${x.auto?' · من الحضور':''}</span>${stc}</div><span class="chip ${x.st==='void'?'':'bad'}">-${x.pts} نقطة</span></div>
  ${x.note?`<div class="small" style="margin-top:4px">${esc(x.note)}</div>`:''}${x.thumb?`<img src="${esc(x.thumb)}" data-a="pfImg" data-id="${x.id}" alt="" style="max-width:130px;border-radius:8px;cursor:zoom-in;display:block;margin-top:6px">`:''}
  ${x.reply?`<div class="small" style="margin-top:6px">💬 الرد: ${esc(x.reply)}</div>`:''}
  ${own&&x.st!=='void'?`<div class="row" style="gap:6px;margin-top:6px"><input id="pfR${x.id}" placeholder="لو عندك رد اكتبيه هنا" value="${esc(x.reply||'')}" style="flex:1;margin:0"><button class="btn sm" data-a="pfReply" data-id="${x.id}">ابعتي الرد</button></div>`:''}
@@ -1722,7 +1722,7 @@ Object.assign(A,{pfEx:async el=>{if(!confirm('تلغي الخصم ده؟ مش ه
  pfSave:async()=>{const R=PF.C['*']||{},v=id=>Math.max(0,Math.round(+(document.getElementById(id)||{}).value||0)),n=(R.reply&&R.reply.length?R.reply:[[31,6],[20,4],[10,2],[5,1]]).length;
   const nr={...R,from:(document.getElementById('pfFrom')||{}).value||'',cap:v('pfCap'),step:Math.max(1,v('pfStep')),absent:v('pfAbs'),reply:[...Array(n)].map((_,i)=>[v('pfRm'+i),v('pfRp'+i)]).filter(r=>r[0]>0).sort((a,b)=>b[0]-a[0]),rec:[...document.querySelectorAll('.pfRec:checked')].map(x=>x.value)};
   const{error}=await sb.from('perf_cfg').upsert([{u:'*',data:nr},...pfPeople().map(u=>({u:u.u,data:{...(PF.C[u.u]||{}),sal:v('pfS_'+u.u)}}))]);if(error)return toast(error.message);toast('اتحفظ ✓');pfLoad(1)}});
-const APPVER='202612081300';let verNew='';
+const APPVER='202612081400';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
