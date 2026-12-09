@@ -962,7 +962,7 @@ function confirmV(){const list=S.orders.filter(o=>o.status==='pending'||o.status
 // المتأكد ولسه مااتسجلش في الشيت (حتى لو بوسطة سبقت وغيرت حالته)
 const recList=()=>S.orders.filter(o=>SHEETABLE.includes(o.status)&&!o.sheet&&!o.old).sort((a,b)=>a.ts.localeCompare(b.ts));
 const recSel=()=>recList().filter(o=>!(ui.rx||{})[o.id]);
-const recBtn=()=>{const n=recSel().length,p=ui.rp;return p?بيسجل…  من  ( ثانية) متقفلش الصفحة:ui.saving?'بيسجل…':n?`سجّل ${n} أوردر بتاريخ ${dayName(ui.rd||today())}`:'اختار أوردرات الأول'};
+const recBtn=()=>{const n=recSel().length,p=ui.rp;return p?`بيسجل… ${p.n} من ${p.t} (${Math.round((Date.now()-p.s)/1000)} ثانية) متقفلش الصفحة`:ui.saving?'بيسجل…':n?`سجّل ${n} أوردر بتاريخ ${dayName(ui.rd||today())}`:'اختار أوردرات الأول'};
 const extLinks=()=>{const l=(S.cfg.flags||{}).links||{},b=(u,t)=>/^https:\/\/(drive|docs)\.google\.com\//.test(u||'')?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${ic('link',16)} ${t}</a>`:'';return isMgr(me)?`<div class="row" style="gap:8px">${b(l.sheet,'افتح الشيت')}${b(l.drive,'سكرينات التحويل')}</div>`:''};
 function shippingV(){const L=recList(),n=recSel().length,done=S.orders.filter(o=>o.sheet&&SHEETABLE.includes(o.status)).sort((a,b)=>rdateOf(b).localeCompare(rdateOf(a))||b.ts.localeCompare(a.ts)),D=done.filter(o=>!ui.rf||rdateOf(o)===ui.rf);
  return `<div class="pagehead"><div><h1>تسجيل بالتاريخ</h1><p>أي أوردر يتأكد بينزل هنا. اختار التاريخ وسجّله في الشيت، وبعدها تلاقيه في متابعة الشحن</p></div><div class="grow"></div>${extLinks()}</div>
@@ -1722,7 +1722,7 @@ Object.assign(A,{pfEx:async el=>{if(!confirm('تلغي الخصم ده؟ مش ه
  pfSave:async()=>{const R=PF.C['*']||{},v=id=>Math.max(0,Math.round(+(document.getElementById(id)||{}).value||0)),n=(R.reply&&R.reply.length?R.reply:[[31,6],[20,4],[10,2],[5,1]]).length;
   const nr={...R,from:(document.getElementById('pfFrom')||{}).value||'',cap:v('pfCap'),step:Math.max(1,v('pfStep')),absent:v('pfAbs'),reply:[...Array(n)].map((_,i)=>[v('pfRm'+i),v('pfRp'+i)]).filter(r=>r[0]>0).sort((a,b)=>b[0]-a[0]),rec:[...document.querySelectorAll('.pfRec:checked')].map(x=>x.value)};
   const{error}=await sb.from('perf_cfg').upsert([{u:'*',data:nr},...pfPeople().map(u=>({u:u.u,data:{...(PF.C[u.u]||{}),sal:v('pfS_'+u.u)}}))]);if(error)return toast(error.message);toast('اتحفظ ✓');pfLoad(1)}});
-const APPVER='202612091000';let verNew='';
+const APPVER='202612091010';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
