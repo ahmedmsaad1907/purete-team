@@ -496,7 +496,8 @@ function pnItems(o){const t=String(o.order||'');if(o.by!=='web')return null;
 const sheetOrder=o=>{const L=pnItems(o);return L?L.map(x=>(x.q>1?x.q+' ':'')+x.n).join(' + '):o.order};
 const sheetCount=o=>{const L=pnItems(o);return L?L.reduce((a,x)=>a+x.q,0):o.count};
 
-function sheetPayload(o){return{oid:String(o.id),ymd:rdateOf(o),brand:SHEET_BRAND[o.brand]||'',platform:PLATFORM_EN[o.src]||o.src||'',count:sheetCount(o),order:sheetOrder(o),name:o.name,city:o.city,gov:o.gov,addr:o.addr,phone:o.phone,phone2:o.phone2,amount:o.amount,delivery:o.delivery,total:o.total,notes:o.notes,moderator:MOD_EN[o.by]||(U(o.by)||{}).name||o.by,status:ST[o.status][0],reason:o.reason||'',paym:PAYM_EN[(o.pay&&o.pay.m)||'cod']+(paidOf(o)&&o.pay.st==='ok'?'':paidOf(o)?' (review)':''),paid:paidOf(o),cod:codOf(o)}}
+const sheetTot=o=>paidOf(o)>0?codOf(o):o.total;
+function sheetPayload(o){const pd=paidOf(o)>0;return{oid:String(o.id),ymd:rdateOf(o),brand:SHEET_BRAND[o.brand]||'',platform:PLATFORM_EN[o.src]||o.src||'',count:sheetCount(o),order:sheetOrder(o),name:o.name,city:o.city,gov:o.gov,addr:o.addr,phone:o.phone,phone2:o.phone2,amount:pd?Math.max(0,codOf(o)-(+o.delivery||0)):o.amount,delivery:o.delivery,total:sheetTot(o),notes:pd?(o.notes?o.notes+' | ':'')+'إجمالي الأوردر '+o.total:o.notes,moderator:MOD_EN[o.by]||(U(o.by)||{}).name||o.by,status:ST[o.status][0],reason:o.reason||'',paym:PAYM_EN[(o.pay&&o.pay.m)||'cod']+(paidOf(o)&&o.pay.st==='ok'?'':paidOf(o)?' (review)':''),paid:paidOf(o),cod:codOf(o)}}
 // الرد بييجي من الشيت نفسه: لو رفض أو النت فصل الأوردر بيفضل "مااتبعتش" ويتبعت تاني
 async function sendOrders(list){if(!sheetOn()||!list.length)return false;
  try{await fn('sheet',{orders:list.map(sheetPayload)});list.forEach(o=>{o.sheet=1;const c=S.orders.find(x=>String(x.id)===String(o.id));if(c)c.sheet=1});save();return true}
@@ -1637,7 +1638,7 @@ Object.assign(A,{oeOpen:el=>{ui.oe=el.dataset.id;render();scrollTo(0,0)},oeCan:(
   if(n.amount+n.delivery!==n.total)return toast(`الحساب مش مظبوط: ${n.amount} + ${n.delivery} شحن = ${n.amount+n.delivery} مش ${n.total}`);
   const L={name:'الاسم',phone:'رقم الهاتف',phone2:'رقم تاني',gov:'المحافظة',city:'المنطقة',addr:'العنوان',order:'المنتجات',count:'عدد القطع',amount:'المبلغ',delivery:'الشحن',total:'الإجمالي',notes:'ملاحظات'};
   const ch=Object.keys(L).filter(k=>String(o[k]??'')!==String(n[k]??''));if(!ch.length){ui.oe=null;render();return toast('مفيش تغيير')}
-  const old={ymd:rdateOf(o),phone:o.phone,total:o.total},prev={...o},wasSheet=o.sheet;
+  const old={ymd:rdateOf(o),phone:o.phone,total:sheetTot(o)},prev={...o},wasSheet=o.sheet;
   Object.assign(o,n);o.log.push({ts:now(),by:me.u,txt:'عدّل الأوردر: '+ch.map(k=>['order','addr','notes'].includes(k)?L[k]:`${L[k]} ${prev[k]??''} ← ${n[k]}`).join('، ')});ui.oe=null;save();render();
   if(wasSheet&&sheetOn()){ui.busy=1;try{const r=await fn('sheet',{orders:[{...sheetPayload(o),_edit:old}]});toast(r&&r.added?'اتعدل هنا وفي الشيت ✓':'اتعدل هنا بس مالقيتش صفه في الشيت، عدّله هناك بإيدك')}catch(e){toast('اتعدل هنا بس الشيت ماتحدثش: '+e.message)}ui.busy=0;render()}else toast('اتعدل ✓')}});
 Object.assign(A,{avUp:el=>{const u=el.dataset.u;if(u!==me.u&&me.role!=='admin')return;avPick(u)}});
@@ -1743,7 +1744,7 @@ Object.assign(A,{pfEx:async el=>{if(!confirm('تلغي الخصم ده؟ مش ه
  pfSave:async()=>{const R=PF.C['*']||{},v=id=>Math.max(0,Math.round(+(document.getElementById(id)||{}).value||0)),n=(R.reply&&R.reply.length?R.reply:[[31,6],[20,4],[10,2],[5,1]]).length;
   const nr={...R,from:(document.getElementById('pfFrom')||{}).value||'',cap:v('pfCap'),step:Math.max(1,v('pfStep')),absent:v('pfAbs'),reply:[...Array(n)].map((_,i)=>[v('pfRm'+i),v('pfRp'+i)]).filter(r=>r[0]>0).sort((a,b)=>b[0]-a[0]),rec:[...document.querySelectorAll('.pfRec:checked')].map(x=>x.value),brate:Math.min(100,v('pfBr')),bmax:Math.min(100,v('pfBm')),bweek:Math.min(5,v('pfBw')),bonus:pfB().L.map((r,i)=>[r[0],Math.max(1,Math.min(5,v('pfBp'+i)))])};
   const{error}=await sb.from('perf_cfg').upsert([{u:'*',data:nr},...pfPeople().map(u=>({u:u.u,data:{...(PF.C[u.u]||{}),sal:v('pfS_'+u.u)}}))]);if(error)return toast(error.message);toast('اتحفظ ✓');pfLoad(1)}});
-const APPVER='202612101000';let verNew='';
+const APPVER='202612101100';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
