@@ -485,11 +485,12 @@ const SHEETABLE=['confirmed','shipped','delivered','returned'];
 const sheetOn=()=>!!(S.cfg.flags&&S.cfg.flags.sheet);
 // أسماء المنتجات في الشيت زي ما الفريق بيكتبها (عربي قصير). القاموس في cfg/pnames. بيشتغل على أوردرات الموقع بس
 let PN={map:{},bundles:{},scents:{}};
+const pnB=(v,o)=>Array.isArray(v)?v:(v&&(v[o.brand]||v._))||[]; // باندل بنفس الاسم في براندين: {sector:[..],prettier:[..]}
 function pnItems(o){const t=String(o.order||'');if(o.by!=='web')return null;
  let s=t;const B=Object.keys(PN.bundles||{}).sort((a,b)=>b.length-a.length);B.forEach((k,i)=>{s=s.split(k).join('§B'+i+'§')});
  const out=[],tail=[];const add=(n,q)=>{const m=String(n).match(/^(\d+)\s+(.+)$/);if(m){q*=+m[1];n=m[2]}const e=out.find(x=>x.n===n);if(e)e.q+=q;else out.push({n,q})};
  for(let part of s.split(/\s\+\s/)){part=part.trim();if(!part)continue;let q=1,m=part.match(/^(\d+)\s+(.*)$/),rest=m?m[2]:part;if(m)q=+m[1];
-  const bm=rest.match(/^§B(\d+)§\s*(.*)$/);if(bm){(PN.bundles[B[+bm[1]]]||[]).forEach(x=>tail.push([x,q]));rest=bm[2].trim();if(!rest)continue;const m2=rest.match(/^(\d+)\s+(.*)$/);q=m2?+m2[1]:1;rest=m2?m2[2]:rest}
+  const bm=rest.match(/^§B(\d+)§\s*(.*)$/);if(bm){pnB(PN.bundles[B[+bm[1]]],o).forEach(x=>tail.push([x,q]));rest=bm[2].trim();if(!rest)continue;const m2=rest.match(/^(\d+)\s+(.*)$/);q=m2?+m2[1]:1;rest=m2?m2[2]:rest}
   rest=rest.trim();const sc=(PN.scents||{})[rest];if(sc){add(sc,q);continue}
   const en=rest.split(' | ')[0].trim();add((PN.map||{})[en]||(rest.includes(' | ')?rest.split(' | ')[1].trim():rest),q)}
  tail.forEach(([n,q])=>add(n,q));return out}
@@ -1745,7 +1746,7 @@ Object.assign(A,{pfEx:async el=>{if(!confirm('تلغي الخصم ده؟ مش ه
  pfSave:async()=>{const R=PF.C['*']||{},v=id=>Math.max(0,Math.round(+(document.getElementById(id)||{}).value||0)),n=(R.reply&&R.reply.length?R.reply:[[31,6],[20,4],[10,2],[5,1]]).length;
   const nr={...R,from:(document.getElementById('pfFrom')||{}).value||'',cap:v('pfCap'),step:Math.max(1,v('pfStep')),absent:v('pfAbs'),reply:[...Array(n)].map((_,i)=>[v('pfRm'+i),v('pfRp'+i)]).filter(r=>r[0]>0).sort((a,b)=>b[0]-a[0]),rec:[...document.querySelectorAll('.pfRec:checked')].map(x=>x.value),brate:Math.min(100,v('pfBr')),bmax:Math.min(100,v('pfBm')),bweek:Math.min(5,v('pfBw')),bonus:pfB().L.map((r,i)=>[r[0],Math.max(1,Math.min(5,v('pfBp'+i)))])};
   const{error}=await sb.from('perf_cfg').upsert([{u:'*',data:nr},...pfPeople().map(u=>({u:u.u,data:{...(PF.C[u.u]||{}),sal:v('pfS_'+u.u)}}))]);if(error)return toast(error.message);toast('اتحفظ ✓');pfLoad(1)}});
-const APPVER='202612151010';let verNew='';
+const APPVER='202612151100';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
