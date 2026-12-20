@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pureté Team</title>
-<script src="en.js?v=202612081400"></script>
+<script src="en.js?v=202612201000"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#F2F5F9">
@@ -377,6 +377,17 @@ function parseOrders(text){const lines=digits(text).replace(/[\u200e\u200f\u202a
   if(!o.brand&&!o.btie&&me&&me.role==='mod'){const ab=activeBrands(me);if(ab.length===1)o.brand=ab[0]}
   o.pm='cod';o.pa='';detectPay(o);
   return o})}
+// أوردر بصفر (المبلغ نفسه صفر): لازم سبب مكتوب
+const ZWHY=['تعويض عن منتج مكسور أو ناقص','استبدال منتج','هدية للعميلة','بلوجر أو تصوير محتوى'];
+const isZero=o=>o.amount!==''&&o.amount!=null&&+o.amount===0;
+const zwOk=s=>String(s||'').replace(/\s+/g,' ').trim().length>=3;
+const zNote=o=>isZero(o)&&o.zwhy?'بصفر: '+o.zwhy:'';
+const zRow=o=>!isZero(o)?'':o.zwhy?`<div class="chip warn" style="margin-top:4px;white-space:normal;max-width:200px">بصفر: ${esc(isOwner()?String(o.zwhy).replace(/[0-9٠-٩]{5,}/g,''):o.zwhy)}</div>`:o.by==='web'||isOwner()?'':'<div class="chip bad" style="margin-top:4px;white-space:normal">بصفر والسبب مش مكتوب</div>';
+const zList='<datalist id="zwl">'+ZWHY.map(x=>`<option value="${x}"></option>`).join('')+'</datalist>';
+// أول تأكيد للأوردر: مين وإمتى
+const confOf=o=>(o.log||[]).find(x=>x.by&&String(x.txt||'').startsWith(ST.confirmed[0]))||null;
+const confWho=l=>((U(l.by)||{}).role==='admin'?'أكده ':'أكدته ')+uname(l.by);
+const confRow=o=>{const l=confOf(o);return l?`<div class="small" style="margin-top:4px"><b>${esc(confWho(l))}</b><div class="mute">${dt(l.ts)} · ${tm(l.ts)}</div></div>`:''};
 function checks(o){const W=[];
  if(!o.name)W.push(['bad','مفيش اسم']);
  if(!/^01\d{9}$/.test(o.phone))W.push(['bad','رقم الموبايل لازم 11 رقم ويبدأ بـ 01']);
@@ -392,6 +403,7 @@ function checks(o){const W=[];
  if(o.amount!==''&&o.total!==''&&(+o.amount)+(+o.delivery||0)!==+o.total)W.push(['bad',`الحساب مش مظبوط: ${o.amount} + ${o.delivery||0} شحن = ${(+o.amount)+(+o.delivery||0)} مش ${o.total}`]);
  if(o.amount==='')W.push(['bad','مفيش مبلغ']);
  else if(+o.amount<0)W.push(['bad','المبلغ مينفعش يبقى بالسالب']);
+ if(isZero(o)&&!zwOk(o.zwhy))W.push(['bad','الأوردر ده بصفر: لازم تكتبي السبب','zw']);
  if(o.delivery!==''&&+o.delivery<0)W.push(['bad','الشحن مينفعش يبقى بالسالب']);
  if(o.total!==''&&+o.total<0)W.push(['bad','الإجمالي مينفعش يبقى بالسالب']);
  if(o.count!==''&&!(Number.isInteger(+o.count)&&+o.count>=1))W.push(['bad','عدد المنتجات لازم يكون رقم صحيح 1 أو أكتر']);
@@ -498,7 +510,7 @@ const sheetOrder=o=>{const L=pnItems(o);return L?L.map(x=>(x.q>1?x.q+' ':'')+x.n
 const sheetCount=o=>{const L=pnItems(o);return L?L.reduce((a,x)=>a+x.q,0):o.count};
 
 const sheetTot=o=>paidOf(o)>0?codOf(o):o.total;
-function sheetPayload(o){const pd=paidOf(o)>0;return{oid:String(o.id),ymd:rdateOf(o),brand:SHEET_BRAND[o.brand]||'',platform:PLATFORM_EN[o.src]||o.src||'',count:sheetCount(o),order:sheetOrder(o),name:o.name,city:o.city,gov:o.gov,addr:o.addr,phone:o.phone,phone2:o.phone2,amount:pd?Math.max(0,codOf(o)-(+o.delivery||0)):o.amount,delivery:o.delivery,total:sheetTot(o),notes:pd?(o.notes?o.notes+' | ':'')+'إجمالي الأوردر '+o.total:o.notes,moderator:MOD_EN[o.by]||(U(o.by)||{}).name||o.by,status:ST[o.status][0],reason:o.reason||'',paym:PAYM_EN[(o.pay&&o.pay.m)||'cod']+(paidOf(o)&&o.pay.st==='ok'?'':paidOf(o)?' (review)':''),paid:paidOf(o),cod:codOf(o)}}
+function sheetPayload(o){const pd=paidOf(o)>0;return{oid:String(o.id),ymd:rdateOf(o),brand:SHEET_BRAND[o.brand]||'',platform:PLATFORM_EN[o.src]||o.src||'',count:sheetCount(o),order:sheetOrder(o),name:o.name,city:o.city,gov:o.gov,addr:o.addr,phone:o.phone,phone2:o.phone2,amount:pd?Math.max(0,codOf(o)-(+o.delivery||0)):o.amount,delivery:o.delivery,total:sheetTot(o),notes:[o.notes||'',zNote(o),pd?'إجمالي الأوردر '+o.total:''].filter(Boolean).join(' | '),moderator:MOD_EN[o.by]||(U(o.by)||{}).name||o.by,status:ST[o.status][0],reason:o.reason||'',paym:PAYM_EN[(o.pay&&o.pay.m)||'cod']+(paidOf(o)&&o.pay.st==='ok'?'':paidOf(o)?' (review)':''),paid:paidOf(o),cod:codOf(o)}}
 // الرد بييجي من الشيت نفسه: لو رفض أو النت فصل الأوردر بيفضل "مااتبعتش" ويتبعت تاني
 async function sendOrders(list){if(!sheetOn()||!list.length)return false;
  try{await fn('sheet',{orders:list.map(sheetPayload)});list.forEach(o=>{o.sheet=1;const c=S.orders.find(x=>String(x.id)===String(o.id));if(c)c.sheet=1});save();return true}
@@ -746,17 +758,18 @@ function parsedV(){if(!parsed.length)return '';const brands=me.role==='mod'?acti
  parsed.map((o,i)=>{const W=checks(o),bad=W.some(w=>w[0]==='bad');const f=(k,l,cls='',type='text')=>`<label class="${cls}">${l}<input data-pi="${i}" data-k="${k}" value="${esc(o[k])}" type="${type}" ${['phone','phone2'].includes(k)?'dir="ltr" style="text-align:right"':''}></label>`;
  return `<div class="pcard"><div class="ph">${bchip(o.brand)}${o.src?`<span class="chip sky">${esc(o.src)}</span>`:''}${o.code?`<span class="chip">${esc(o.code)}</span>`:''}<div class="grow"></div>
  <div class="sum3"><div>المبلغ<b class="money">${money(o.amount)}</b></div><div>الشحن<b class="money">${money(o.delivery)}</b></div><div>الإجمالي<b class="money">${money(o.total)}</b></div></div></div>
- <div class="pb"><div class="warns">${W.length?W.map(([t,m])=>`<div class="wl ${t}">${t==='bad'?'✕':'!'} ${esc(m)}</div>`).join(''):'<div class="wl ok">✓ كله مظبوط</div>'}</div>
+ <div class="pb"><div class="warns">${W.length?W.map(([t,m,z])=>`<div class="wl ${t}"${z?' data-zw="1"':''}>${t==='bad'?'✕':'!'} ${esc(m)}</div>`).join(''):'<div class="wl ok">✓ كله مظبوط</div>'}</div>
  <div class="fg">${f('name','الاسم','w2')}${f('phone','رقم الهاتف')}${f('phone2','رقم تاني')}
  <label>المحافظة<select data-pi="${i}" data-k="gov"><option value="">اختاري…</option>${GOV.map(([en,ar])=>`<option value="${en}" ${o.gov===en?'selected':''}>${ar}</option>`).join('')}</select></label>${f('city','المنطقة')}${f('addr','العنوان','w2')}
  ${f('order','الأوردر','w4')}${f('count','عدد المنتجات','','number')}${f('amount','المبلغ','','number')}${f('delivery','الشحن','','number')}${f('total','الإجمالي','','number')}
+ ${isZero(o)?`<label class="w4" style="color:var(--bad)">سبب إن الأوردر بصفر (لازم يتكتب)<input data-pi="${i}" data-k="zwhy" list="zwl" maxlength="200" placeholder="اختاري أو اكتبي السبب" value="${esc(o.zwhy||'')}">${zList}</label>`:''}
  <label>البراند<select data-pi="${i}" data-k="brand"><option value="">اختاري…</option>${[...new Set([...brands,...(o.brand?[o.brand]:[])])].map(b=>`<option value="${b}" ${o.brand===b?'selected':''}>${BRANDS[b].n}</option>`).join('')}</select></label>
  <label>الصفحة<select data-pi="${i}" data-k="src">${['',...SOURCES.map(s=>s[0])].map(s=>`<option ${o.src===s?'selected':''}>${s}</option>`).join('')}</select></label>${f('notes','ملاحظات للشحن','w2')}
  ${o._box?`<div class="w4 small" style="margin-bottom:6px">💳 الدفع: <b>${PAYM[o.pm||'cod']}</b>${o.pm&&o.pm!=='cod'?` ${money(o.pa||0)} · عند الاستلام <b>${money(Math.max(0,(+o.total||0)-(+o.pa||0)))}</b>${o._file?' · ✓ السكرين':''}`:''} <span class="mute">(بيتغير من فوق)</span></div>`:`<label>الدفع<select data-pi="${i}" data-k="pm">${Object.entries(PAYM).map(([k,l])=>`<option value="${k}" ${(o.pm||'cod')===k?'selected':''}>${l}</option>`).join('')}</select></label>
  ${o.pm&&o.pm!=='cod'?`${f('pa','المبلغ المحوّل','','number')}<label>المطلوب عند الاستلام<input value="${Math.max(0,(+o.total||0)-(+o.pa||0))}" disabled></label><label class="w2">سكرين التحويل<input type="file" accept="image/*" data-pf="${i}"><span class="small ${o._file?'':'mute'}">${o._file?'✓ '+esc(o._file.name):'اختاري الصورة'}</span></label>`:''}`}</div>
  <div class="row" style="justify-content:flex-end;margin-top:4px"><button class="btn ghost sm" data-a="drop" data-i="${i}">شيلي</button><button class="btn ${bad?'':'okb'}" data-a="saveOne" data-i="${i}" ${bad?'disabled style="opacity:.5;cursor:not-allowed"':''}>${ic('check',16)} سجّلي الأوردر</button></div></div></div>`}).join('')}
 const codeMod=o=>me&&isMgr(me)&&o.code&&o.code!==me.code?S.users.find(u=>u.role==='mod'&&u.active&&!u.deleted&&u.code===o.code):null;
-function saveParsed(o,id){const ts=new Date().toISOString(),cm=codeMod(o);const rec={id,ts,rdate:'',by:cm?cm.u:me.u,brand:o.brand,src:o.src,name:o.name.trim(),phone:o.phone,phone2:o.phone2||'',gov:o.gov,city:o.city,addr:o.addr,order:o.order,count:+o.count||countItems(o.order),amount:+o.amount||0,delivery:+o.delivery||0,total:+o.total||((+o.amount||0)+(+o.delivery||0)),notes:o.notes||'',status:'pending',log:[{ts,by:me.u,txt:'سجلت الأوردر'+(cm?' باسم '+uname(cm.u):'')}]};if(cm)rec.reg=me.u;
+function saveParsed(o,id){const ts=new Date().toISOString(),cm=codeMod(o);const rec={id,ts,rdate:'',by:cm?cm.u:me.u,brand:o.brand,src:o.src,name:o.name.trim(),phone:o.phone,phone2:o.phone2||'',gov:o.gov,city:o.city,addr:o.addr,order:o.order,count:+o.count||countItems(o.order),amount:+o.amount||0,delivery:+o.delivery||0,total:+o.total||((+o.amount||0)+(+o.delivery||0)),notes:o.notes||'',status:'pending',log:[{ts,by:me.u,txt:'سجلت الأوردر'+(cm?' باسم '+uname(cm.u):'')}]};if(isZero(rec)){if(!zwOk(o.zwhy))throw new Error('الأوردر ده بصفر: لازم تكتبي السبب');rec.zwhy=o.zwhy.replace(/\s+/g,' ').trim()}if(cm)rec.reg=me.u;
  const im=o._img;if(o.pm&&o.pm!=='cod'){if(!(+o.pa>0)||!im)throw new Error('ارفعي سكرين التحويل الأول');rec.pay={m:o.pm,amt:+o.pa,st:'review',by:me.u,ts,thumb:im.thumb,url:''}}
  S.orders.push(rec);if(o._box){boxReset();ui.pt=''}if(rec.pay)setTimeout(()=>upDrive(rec.id,im.big),300);return rec}
 async function prepShots(L){for(const o of L)if(o.pm&&o.pm!=='cod'){if(!o._file||!/^image\//.test(o._file.type))throw new Error('ارفعي صورة سكرين التحويل الأول');if(o._imgF!==o._file){o._img=await shrinkImg(o._file);o._imgF=o._file}}}
@@ -768,8 +781,8 @@ function orderRow(o,acts){return `<tr><td style="min-width:120px">${recLead(o)}<
  <td>${isOwner()?`<b>${esc(String(o.name||'').split(' ')[0])}</b><div class="small mute" dir="ltr" style="text-align:right">${maskPh(o.phone)}</div>`:`<b>${esc(o.name)}</b><div class="small" dir="ltr" style="text-align:right"><a href="tel:${o.phone}">${o.phone}</a></div><div class="small"><a href="https://wa.me/2${o.phone}" target="_blank">واتساب</a></div>`}${['pending','noanswer'].includes(o.status)?riskChip(o)+bRank(o):''}</td>
  <td style="min-width:160px">${esc(o.city)}<div class="mute small">${esc(GOVAR[o.gov]||'')}</div></td>
  <td style="min-width:220px">${bchip(o.brand)}<div class="small" style="margin-top:4px">${esc(o.order)}</div><div class="mute small">${o.count} قطعة${o.notes?' · 📝 '+esc(o.notes):''}</div></td>
- ${page==='track'?trkCell(o):''}<td class="money"><b>${money(o.total)}</b><div class="mute small">${money(o.amount)} + ${money(o.delivery)} شحن</div>${payChip(o)}</td>
- <td>${esc(uname(o.by))}${o.reg&&o.reg!==o.by?`<div class="mute small">كتبته ${esc(uname(o.reg))}</div>`:''}<div class="mute small">${esc(o.src)}</div></td>${page==='track'?'':`<td>${stchip(o.status)}${naChip(o)}${whyRow(o)}${sheetOn()&&!['shipping'].includes(page)&&!o.sheet&&!o.old&&SHEETABLE.includes(o.status)?'<div class="chip warn" style="margin-top:4px">لسه مااتسجلش في الشيت</div>':''}</td>`}${acts?`<td><div class="row" style="gap:6px;flex-wrap:nowrap">${acts(o)}</div></td>`:''}</tr>`}
+ ${page==='track'?trkCell(o):''}<td class="money"><b>${money(o.total)}</b><div class="mute small">${money(o.amount)} + ${money(o.delivery)} شحن</div>${payChip(o)}${zRow(o)}</td>
+ <td>${esc(uname(o.by))}${o.reg&&o.reg!==o.by?`<div class="mute small">كتبته ${esc(uname(o.reg))}</div>`:''}<div class="mute small">${esc(o.src)}</div>${page==='track'?confRow(o):''}</td>${page==='track'?'':`<td>${stchip(o.status)}${confRow(o)}${naChip(o)}${whyRow(o)}${sheetOn()&&!['shipping'].includes(page)&&!o.sheet&&!o.old&&SHEETABLE.includes(o.status)?'<div class="chip warn" style="margin-top:4px">لسه مااتسجلش في الشيت</div>':''}</td>`}${acts?`<td><div class="row" style="gap:6px;flex-wrap:nowrap">${acts(o)}</div></td>`:''}</tr>`}
 // صفحة تفاصيل الأوردر: كل بياناته وتاريخه وأزرار حالته
 function orderActs(o){const conf=canConfirm(me)&&(wday()!==NO_CONFIRM_DAY||me.role==='admin'),b=(s,l,c='')=>`<button class="btn ${c} sm" data-a="st" data-id="${o.id}" data-s="${s}">${l}</button>`;
  if(['pending','noanswer'].includes(o.status))return conf?b('confirmed','اتأكد','okb')+b('noanswer','مبتردش')+b('cancelled','إلغاء'):'';
@@ -786,6 +799,7 @@ function oeFormV(o){const f=(k,l,v,t='text',x='')=>`<label ${x}>${l}<input id="o
  <label>المحافظة<select id="oe_gov"><option value="">اختاري…</option>${GOV.map(g=>`<option value="${g[0]}" ${o.gov===g[0]?'selected':''}>${g[1]}</option>`).join('')}</select></label>${f('city','المنطقة',o.city)}${f('addr','العنوان',o.addr,'text','class="w2"')}
  <label class="w4">المنتجات<textarea id="oe_order" style="min-height:70px">${esc(o.order||'')}</textarea></label>
  ${f('count','عدد القطع',o.count,'number')}${f('amount','المبلغ',o.amount,'number')}${f('delivery','الشحن',o.delivery,'number')}${f('total','الإجمالي',o.total,'number')}
+ <label class="w4" id="oe_zw" style="color:var(--bad);${isZero(o)?'':'display:none'}">سبب إن الأوردر بصفر (لازم يتكتب)<input id="oe_zwhy" list="zwl" maxlength="200" placeholder="اختاري أو اكتبي السبب" value="${esc(o.zwhy||'')}">${zList}</label>
  <label class="w4">ملاحظات للشحن<input id="oe_notes" value="${esc(o.notes||'')}"></label></div>
  <div class="row" style="gap:8px;margin-top:6px"><button class="btn pri" data-a="oeSave" data-id="${esc(o.id)}" ${ui.busy?'disabled':''}>${ui.busy?'بيحفظ…':'احفظ التعديل'}</button><button class="btn" data-a="oeCan">إلغاء</button><span class="mute small">الإجمالي بيتحسب لوحده = المبلغ + الشحن</span></div></div>`}
 // صورة البروفايل: لو مفيش صورة بيظهر أول حرف. edit = تقدر تدوس وتغيّرها
@@ -804,10 +818,10 @@ function orderV(){const real=S.orders.find(x=>String(x.id)===String(ui.oid));if(
  ${String(ui.oe)===String(o.id)&&canEditO(o)?oeFormV(o):''}<div class="two"><div class="stack">
  <div class="card"><h3>${ic('users')} العميلة</h3>${riskChip(o)}${bRank(o)}<table class="tbl">${row('الاسم','<b>'+esc(o.name)+'</b>')}${row('الموبايل',`<span dir="ltr">${esc(o.phone)}</span> · <a href="tel:${esc(o.phone)}">اتصال</a> · <a href="https://wa.me/2${esc(o.phone)}" target="_blank">واتساب</a>`)}${o.phone2?row('رقم تاني',`<span dir="ltr">${esc(o.phone2)}</span> · <a href="tel:${esc(o.phone2)}">اتصال</a>`):''}${row('المحافظة',esc(GOVAR[o.gov]||o.gov||''))}${row('المنطقة',esc(o.city))}${row('العنوان',esc(o.addr))}</table>
  ${hist.length?`<button class="btn sm" style="margin-top:10px" data-a="ocust" data-ph="${esc(o.phone)}">${ic('search',14)} ليها ${hist.length} أوردر تاني · شوف تاريخها</button>`:'<p class="mute small" style="margin:10px 0 0">أول أوردر للعميلة دي</p>'}</div>
- <div class="card"><h3>${ic('bag')} الأوردر</h3><table class="tbl">${row('المنتجات',esc(o.order))}${row('عدد القطع',esc(o.count))}${row('المبلغ',money(o.amount))}${row('الشحن',money(o.delivery))}${row('الإجمالي','<b>'+money(o.total)+'</b>')}${row('ملاحظات',esc(o.notes))}${row('سبب الإلغاء/المرتجع',esc(o.reason))}</table></div>
+ <div class="card"><h3>${ic('bag')} الأوردر</h3><table class="tbl">${row('المنتجات',esc(o.order))}${row('عدد القطع',esc(o.count))}${row('المبلغ',money(o.amount))}${row('الشحن',money(o.delivery))}${row('الإجمالي','<b>'+money(o.total)+'</b>')}${isZero(o)?row('سبب إن الأوردر بصفر',o.zwhy?esc(o.zwhy):o.by==='web'?'':'<span class="chip bad">مش مكتوب</span>'):''}${row('ملاحظات',esc(o.notes))}${row('سبب الإلغاء/المرتجع',esc(o.reason))}</table></div>
  ${payBoxV(o)}${bostaBoxV(o)}
  </div><div class="stack">
- <div class="card"><h3>${ic('info')} بيانات التسجيل</h3><table class="tbl">${row('سجلته',esc(uname(o.by)))}${row('وقت التسجيل',dt(o.ts)+' · '+tm(o.ts))}${row('يوم الشيت',o.sheet?dayName(rdateOf(o)):'')}${row('في الشيت',!SHEETABLE.includes(o.status)?'لسه (بيتسجل بعد التأكيد)':o.sheet?'<span class="chip ok">اتسجل</span>':o.old?'<span class="chip">قبل السيستم</span>':'<span class="chip warn">مستني التسجيل</span>')}${shopRowV(o)}</table></div>
+ <div class="card"><h3>${ic('info')} بيانات التسجيل</h3><table class="tbl">${row('سجلته',esc(uname(o.by)))}${row('وقت التسجيل',dt(o.ts)+' · '+tm(o.ts))}${(l=>l?row('اتأكد إمتى','<b>'+esc(confWho(l))+'</b> · '+dt(l.ts)+' · '+tm(l.ts)):'')(confOf(o))}${row('يوم الشيت',o.sheet?dayName(rdateOf(o)):'')}${row('في الشيت',!SHEETABLE.includes(o.status)?'لسه (بيتسجل بعد التأكيد)':o.sheet?'<span class="chip ok">اتسجل</span>':o.old?'<span class="chip">قبل السيستم</span>':'<span class="chip warn">مستني التسجيل</span>')}${shopRowV(o)}</table></div>
  <div class="card"><h3>${ic('clock')} اللي حصل في الأوردر</h3>${(o.log||[]).slice().reverse().map(l=>`<div class="ann"><div>${esc(l.txt)}</div><div class="m">${esc(uname(l.by))} · ${dt(l.ts)} ${tm(l.ts)}</div></div>`).join('')||'<div class="mute">مفيش</div>'}</div>
  </div></div>`}
 /* ---- تتبع بوسطة (قراءة بس): السيرفر بيلاقي الشحنة بالموبايل والمبلغ ويحدث الحالة لوحده ---- */
@@ -859,7 +873,7 @@ function payBoxV(o){const p=o.pay||{m:'cod'},paid=paidOf(o),canEdit=!['cancelled
 // المالك بيشوف الأوردر من غير موبايل ولا عنوان ومن غير أي زرار تعديل
 function orderOwnerV(o){const row=(k,v)=>v===''||v==null?'':`<tr><td class="mute" style="width:130px">${k}</td><td>${v}</td></tr>`;
  return `<div class="pagehead"><div><h1>أوردر #${esc(o.id)}</h1><p>${bchip(o.brand)} ${stchip(o.status)} <span class="chip">${esc(o.src||'')}</span></p></div><div class="grow"></div><button class="btn sm" data-a="go" data-p="home">رجوع</button></div>
- <div class="two"><div class="card"><h3>${ic('bag')} الأوردر</h3><table class="tbl">${row('العميلة',esc(String(o.name||'').split(' ')[0]))}${row('الموبايل',`<span dir="ltr">${maskPh(o.phone)}</span>`)}${row('المحافظة',esc(GOVAR[o.gov]||o.gov||''))}${row('المنتجات',esc(o.order))}${row('عدد القطع',esc(o.count))}${row('المبلغ',money(o.amount))}${row('الشحن',money(o.delivery))}${row('الإجمالي','<b>'+money(o.total)+'</b>')}${row('الدفع',PAYM[(o.pay&&o.pay.m)||'cod']+(paidOf(o)?` · اتحوّل ${money(paidOf(o))} · ${PAYST[o.pay.st||'review'][0]}`:''))}${row('سبب الإلغاء/المرتجع',esc(o.reason))}${row('سجلته',esc(uname(o.by)))}${row('وقت التسجيل',dt(o.ts)+' · '+tm(o.ts))}</table></div>
+ <div class="two"><div class="card"><h3>${ic('bag')} الأوردر</h3><table class="tbl">${row('العميلة',esc(String(o.name||'').split(' ')[0]))}${row('الموبايل',`<span dir="ltr">${maskPh(o.phone)}</span>`)}${row('المحافظة',esc(GOVAR[o.gov]||o.gov||''))}${row('المنتجات',esc(o.order))}${row('عدد القطع',esc(o.count))}${row('المبلغ',money(o.amount))}${row('الشحن',money(o.delivery))}${row('الإجمالي','<b>'+money(o.total)+'</b>')}${row('الدفع',PAYM[(o.pay&&o.pay.m)||'cod']+(paidOf(o)?` · اتحوّل ${money(paidOf(o))} · ${PAYST[o.pay.st||'review'][0]}`:''))}${row('سبب الإلغاء/المرتجع',esc(o.reason))}${row('سجلته',esc(uname(o.by)))}${row('وقت التسجيل',dt(o.ts)+' · '+tm(o.ts))}${(l=>l?row('اتأكد إمتى','<b>'+esc(confWho(l))+'</b> · '+dt(l.ts)+' · '+tm(l.ts)):'')(confOf(o))}</table></div>
  <div class="card"><h3>${ic('clock')} اللي حصل في الأوردر</h3>${(o.log||[]).slice().reverse().map(l=>`<div class="ann"><div>${esc(l.txt)}</div><div class="m">${esc(uname(l.by))} · ${dt(l.ts)} ${tm(l.ts)}</div></div>`).join('')||'<div class="mute">مفيش</div>'}</div></div>`}
 
 /* ================= صفحات الإدارة ================= */
@@ -1022,7 +1036,7 @@ async function xlsxDl(d,rows){await xlLoad();const[y,m,dd]=d.split('-'),wb=new E
  const r2=ws.getRow(2);r2.height=25.05;H.forEach((t,i)=>{const x=r2.getCell(i+1);x.value=t||null;x.font={...font,bold:true};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF666666'}};x.alignment={horizontal:'center',vertical:'middle',wrapText:true};x.border=bd});
  const dt=new Date(Date.UTC(+y,+m-1,+dd));
  rows.forEach((o,i)=>{const n=i+3,r=ws.getRow(n);r.height=64.05;const paid=paidOf(o),pm=o.pay&&o.pay.m;
-  const notes=[o.notes||'',paid?'مدفوع '+paid+' '+(PAYM_EN[pm]||'')+' · المطلوب عند الاستلام '+codOf(o):''].filter(Boolean).join(' | ');
+  const notes=[o.notes||'',zNote(o),paid?'مدفوع '+paid+' '+(PAYM_EN[pm]||'')+' · المطلوب عند الاستلام '+codOf(o):''].filter(Boolean).join(' | ');
   const V=[i+1,'',o.name||'',+sheetCount(o)||sheetCount(o)||'',sheetOrder(o)||'',dt,o.city||'',GOVAR[o.gov]||o.gov||'',o.addr||'',o.phone||'',o.phone2||'',+o.amount||0,+o.delivery||0,{formula:'L'+n+'+M'+n},notes,'',''];
   V.forEach((v,c)=>{const x=r.getCell(c+1);x.value=v===''?null:v;x.font=font;x.alignment={horizontal:'center',vertical:'middle',wrapText:true};x.border=bd;if(c===5)x.numFmt='dd/mm/yyyy';if(c===9||c===10)x.numFmt='@'});
   r.getCell(17).dataValidation={type:'list',allowBlank:true,formulae:['"✓,✗"']}});
@@ -1345,6 +1359,7 @@ function onField(e){const t=e.target;
  if(t.id==='bf'){if(e.type==='change'){ui.bf=t.files[0]||null;ui.bt=1;boxDraw();boxSync(1)}return}
  if(t.id==='cq2'){ui.cq2=t.value;if(e.type==='change'){render();const i=$('#cq2');if(i)i.focus()}return}
  if(t.dataset.pi!==undefined){const o=parsed[+t.dataset.pi],k=t.dataset.k;if(!o)return;o[k]=['count','amount','delivery','total','pa'].includes(k)?(t.value===''?'':+t.value):(k==='phone'||k==='phone2'?digits(t.value).replace(/\D/g,''):t.value);
+  if(k==='zwhy'){const W=checks(o),bad=W.some(w=>w[0]==='bad'),c=t.closest('.pcard');if(c){c.querySelectorAll('[data-zw]').forEach(x=>x.style.display=zwOk(o.zwhy)?'none':'');const b=c.querySelector('[data-a=saveOne]');if(b){b.disabled=bad;b.className='btn '+(bad?'':'okb');b.style.cssText=bad?'opacity:.5;cursor:not-allowed':''}}return}
   if(e.type==='change'||t.tagName==='SELECT'){const pos=window.scrollY;$('#parsed').innerHTML=parsedV();scrollTo(0,pos);const c=$('#bc');if(c)c.value=boxCod()}}}
 document.addEventListener('input',onField);document.addEventListener('change',onField);
 setInterval(()=>{const c=$('#clock');if(c)c.textContent=new Date().toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'})},20000);
@@ -1630,18 +1645,20 @@ function helpGuideV(){const adm=me.role==='admin',q=norm(ui.hgq||''),L=HGUIDE.ma
  :`<details class="card hgd" data-t="${esc(x.t)}" style="margin-bottom:10px" ${q||(ui.hgo||{})[x.t]?'open':''}><summary data-notr style="cursor:pointer;font-weight:800;font-size:15.5px">${esc(gx(x).t)}</summary><div data-notr style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;line-height:1.95">${esc(gx(x).x)}</div>${adm?`<div class="row" style="margin-top:10px"><span class="mute small">${x.r&&x.r.length?'بيظهر لـ '+x.r.map(r=>ROLES[r]||'المديرين بس').join('، '):'بيظهر للكل'}</span><div class="grow"></div><button class="btn sm ghost" data-a="hgEdit" data-i="${x.i}">تعديل</button></div>`:''}</details>`).join('')||'<div class="card empty">مفيش نتيجة</div>')}
 PAGES.help=helpGuideV;PAGES.notifs=notifsV;PAGES.track=trackV;Object.assign(A,{ttab:el=>{ui.tt=el.dataset.k;render()},tclr:()=>{ui.tq='';render()}});
 async function hgPut(L,msg){const{error}=await sb.from('docs').upsert({kind:'cfg',id:'guide',data:{sections:L}});if(error)return toast('ماتحفظش: '+error.message);HGUIDE=L;ui.hge=null;render();toast(msg)}
+document.addEventListener('input',e=>{if(e.target.id!=='oe_amount')return;const z=$('#oe_zw');if(z)z.style.display=e.target.value.trim()!==''&&+e.target.value===0?'':'none'});
 Object.assign(A,{oeOpen:el=>{ui.oe=el.dataset.id;render();scrollTo(0,0)},oeCan:()=>{ui.oe=null;render()},
  oeSave:async el=>{const o=S.orders.find(x=>String(x.id)===el.dataset.id);if(!o||!canEditO(o))return toast('الأوردر ده مينفعش يتعدل دلوقتي');const g=k=>{const e=$('#oe_'+k);return e?e.value.trim():''};
   const n={name:g('name'),phone:digits(g('phone')).replace(/\D/g,''),phone2:digits(g('phone2')).replace(/\D/g,''),gov:g('gov'),city:g('city'),addr:g('addr'),order:g('order'),count:+g('count'),amount:+g('amount'),delivery:+g('delivery')||0,notes:g('notes')};
+  if(g('amount')==='')return toast('مفيش مبلغ');n.zwhy=n.amount===0?g('zwhy').replace(/\s+/g,' '):'';if(n.amount===0&&!zwOk(n.zwhy)){const z=$('#oe_zw');if(z)z.style.display='';return toast('الأوردر ده بصفر: لازم تكتبي السبب')}
   n.total=+g('total')&&+g('total')!==(+o.total)?+g('total'):n.amount+n.delivery;
   if(!n.name)return toast('مفيش اسم');if(!/^01\d{9}$/.test(n.phone))return toast('رقم الموبايل لازم 11 رقم ويبدأ بـ 01');if(n.phone2&&!/^01\d{9}$/.test(n.phone2))return toast('الرقم التاني شكله غلط');
   if(!n.addr)return toast('مفيش عنوان');if(!n.gov)return toast('المحافظة مش واضحة من العنوان: اختاريها');if(!n.order)return toast('مفيش منتجات');
   if(!(Number.isInteger(n.count)&&n.count>=1))return toast('عدد المنتجات لازم يكون رقم صحيح 1 أو أكتر');if(!(n.amount>=0))return toast('المبلغ مينفعش يبقى بالسالب');if(n.delivery<0)return toast('الشحن مينفعش يبقى بالسالب');
   if(n.amount+n.delivery!==n.total)return toast(`الحساب مش مظبوط: ${n.amount} + ${n.delivery} شحن = ${n.amount+n.delivery} مش ${n.total}`);
-  const L={name:'الاسم',phone:'رقم الهاتف',phone2:'رقم تاني',gov:'المحافظة',city:'المنطقة',addr:'العنوان',order:'المنتجات',count:'عدد القطع',amount:'المبلغ',delivery:'الشحن',total:'الإجمالي',notes:'ملاحظات'};
+  const L={name:'الاسم',phone:'رقم الهاتف',phone2:'رقم تاني',gov:'المحافظة',city:'المنطقة',addr:'العنوان',order:'المنتجات',count:'عدد القطع',amount:'المبلغ',delivery:'الشحن',total:'الإجمالي',zwhy:'سبب الصفر',notes:'ملاحظات'};
   const ch=Object.keys(L).filter(k=>String(o[k]??'')!==String(n[k]??''));if(!ch.length){ui.oe=null;render();return toast('مفيش تغيير')}
   const old={ymd:rdateOf(o),phone:o.phone,total:sheetTot(o)},prev={...o},wasSheet=o.sheet;
-  Object.assign(o,n);o.log.push({ts:now(),by:me.u,txt:'عدّل الأوردر: '+ch.map(k=>['order','addr','notes'].includes(k)?L[k]:`${L[k]} ${prev[k]??''} ← ${n[k]}`).join('، ')});ui.oe=null;save();render();
+  Object.assign(o,n);o.log.push({ts:now(),by:me.u,txt:'عدّل الأوردر: '+ch.map(k=>['order','addr','notes','zwhy'].includes(k)?L[k]:`${L[k]} ${prev[k]??''} ← ${n[k]}`).join('، ')});ui.oe=null;save();render();
   if(wasSheet&&sheetOn()){ui.busy=1;try{const r=await fn('sheet',{orders:[{...sheetPayload(o),_edit:old}]});toast(r&&r.added?'اتعدل هنا وفي الشيت ✓':'اتعدل هنا بس مالقيتش صفه في الشيت، عدّله هناك بإيدك')}catch(e){toast('اتعدل هنا بس الشيت ماتحدثش: '+e.message)}ui.busy=0;render()}else toast('اتعدل ✓')}});
 Object.assign(A,{avUp:el=>{const u=el.dataset.u;if(u!==me.u&&me.role!=='admin')return;avPick(u)}});
 Object.assign(A,{lang:()=>{if(verBusy()&&!confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))return;I18N.set(I18N.lang==='en'?'ar':'en');try{sessionStorage.verPage=page}catch(e){}location.reload()},hgEdit:el=>{const x=HGUIDE[ui.hge=+el.dataset.i];setKeep('hg_t',x.t);setKeep('hg_x',x.x);render()},hgCan:()=>{ui.hge=null;setKeep('hg_t','');setKeep('hg_x','');render()},
@@ -1746,7 +1763,7 @@ Object.assign(A,{pfEx:async el=>{if(!confirm('تلغي الخصم ده؟ مش ه
  pfSave:async()=>{const R=PF.C['*']||{},v=id=>Math.max(0,Math.round(+(document.getElementById(id)||{}).value||0)),n=(R.reply&&R.reply.length?R.reply:[[31,6],[20,4],[10,2],[5,1]]).length;
   const nr={...R,from:(document.getElementById('pfFrom')||{}).value||'',cap:v('pfCap'),step:Math.max(1,v('pfStep')),absent:v('pfAbs'),reply:[...Array(n)].map((_,i)=>[v('pfRm'+i),v('pfRp'+i)]).filter(r=>r[0]>0).sort((a,b)=>b[0]-a[0]),rec:[...document.querySelectorAll('.pfRec:checked')].map(x=>x.value),brate:Math.min(100,v('pfBr')),bmax:Math.min(100,v('pfBm')),bweek:Math.min(5,v('pfBw')),bonus:pfB().L.map((r,i)=>[r[0],Math.max(1,Math.min(5,v('pfBp'+i)))])};
   const{error}=await sb.from('perf_cfg').upsert([{u:'*',data:nr},...pfPeople().map(u=>({u:u.u,data:{...(PF.C[u.u]||{}),sal:v('pfS_'+u.u)}}))]);if(error)return toast(error.message);toast('اتحفظ ✓');pfLoad(1)}});
-const APPVER='202612151100';let verNew='';
+const APPVER='202612201000';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
