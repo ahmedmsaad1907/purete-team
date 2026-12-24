@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pureté Team</title>
-<script src="en.js?v=202612241000"></script>
+<script src="en.js?v=202612241100"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#F2F5F9">
@@ -800,6 +800,7 @@ function orderActs(o){const conf=canConfirm(me)&&(wday()!==NO_CONFIRM_DAY||me.ro
  return ''}
 function orderMsg(o){return [BRANDS[o.brand]?BRANDS[o.brand].n:'',PLATFORM_EN[o.src]||o.src,'الاسم: '+o.name,'رقم الهاتف: '+o.phone+(o.phone2?' / '+o.phone2:''),'العنوان: '+o.addr,'الاوردر: '+o.order,'عدد المنتجات: '+o.count,'المبلغ: '+o.amount,'الشحن: '+o.delivery,'الاجمالي: '+o.total,paidOf(o)?`مدفوع ${PAYM[o.pay.m]}: ${paidOf(o)}`:'',paidOf(o)?'المطلوب عند الاستلام: '+codOf(o):'',(U(o.by)||{}).code||''].filter(Boolean).join('\n')}
 // تعديل الأوردر: الإدارة والمنجر بس، وقبل ما يتشحن (بعد الشحن بوسطة بتبقى ماسكاه بالبيانات القديمة)
+const canPayX=o=>me.role==='admin'&&paidOf(o)>0&&o.status!=='cancelled';
 const canEditO=o=>isMgr(me)&&['pending','noanswer','confirmed'].includes(o.status);
 function oeFormV(o){const f=(k,l,v,t='text',x='')=>`<label ${x}>${l}<input id="oe_${k}" type="${t}" value="${esc(v??'')}" ${t==='tel'?'dir="ltr" inputmode="tel"':''}></label>`;
  return `<div class="card" style="margin-bottom:16px;border-color:var(--sky)"><h3>${ic('pen')} عدّل الأوردر #${esc(o.id)}</h3>
@@ -876,7 +877,7 @@ function payBoxV(o){const p=o.pay||{m:'cod'},paid=paidOf(o),canEdit=!['cancelled
  ${p.vby?`<tr><td class="mute">راجعته</td><td>${esc(uname(p.vby))} · ${dt(p.vts)} ${tm(p.vts)}</td></tr>`:''}</table>
  ${paid?`<div class="row" style="margin-top:10px;align-items:flex-start;gap:12px">${p.thumb?`<a href="${esc(p.url||p.thumb)}" target="_blank"><img src="${p.thumb}" alt="سكرين التحويل" style="max-height:220px;max-width:160px;border-radius:10px;border:1px solid var(--line)"></a>`:'<span class="chip warn">لسه مفيش سكرين</span>'}
  <div class="stack" style="gap:6px">${p.url?`<a class="btn sm" href="${esc(p.url)}" target="_blank">افتح على درايف</a>`:p.thumb?'<span class="mute small">لسه مااترفعش على درايف</span>':''}${canEdit?`<label class="btn sm" style="cursor:pointer">${p.thumb?'غيّر السكرين':'ارفعي السكرين'}<input type="file" accept="image/*" data-payup="${esc(o.id)}" style="display:none"></label>`:''}
- ${canConfirm(me)&&(p.st||'review')!=='ok'?`<button class="btn okb sm" data-a="payRev" data-ok="1" data-id="${esc(o.id)}">التحويل وصل ✓</button>${(p.st||'review')!=='bad'?`<button class="btn sm" data-a="payRev" data-ok="0" data-id="${esc(o.id)}">مش موجود ✕</button>`:''}`:''}</div></div>`:''}
+ ${canConfirm(me)&&(p.st||'review')!=='ok'?`<button class="btn okb sm" data-a="payRev" data-ok="1" data-id="${esc(o.id)}">التحويل وصل ✓</button>${(p.st||'review')!=='bad'?`<button class="btn sm" data-a="payRev" data-ok="0" data-id="${esc(o.id)}">مش موجود ✕</button>`:''}`:''}${canPayX(o)?`<button class="btn sm" data-a="payX" data-id="${esc(o.id)}">الغي التحويل</button>`:''}</div></div>`:''}
  ${canEdit?`<div class="row" style="margin-top:12px;gap:8px;align-items:flex-end"><label>غيّر الدفع<select id="payM">${Object.entries(PAYM).map(([k,l])=>`<option value="${k}" ${(p.m||'cod')===k?'selected':''}>${l}</option>`).join('')}</select></label><label>المبلغ المحوّل<input id="payA" type="number" value="${paid||''}" style="width:110px"></label>${p.thumb?'':'<label>سكرين التحويل<input type="file" accept="image/*" id="payF"></label>'}<button class="btn sm" data-a="paySet" data-id="${esc(o.id)}">احفظ</button></div>`:''}</div>`}
 
 // المالك بيشوف الأوردر من غير موبايل ولا عنوان ومن غير أي زرار تعديل
@@ -1658,7 +1659,12 @@ function helpGuideV(){const adm=me.role==='admin',q=norm(ui.hgq||''),L=HGUIDE.ma
 PAGES.help=helpGuideV;PAGES.notifs=notifsV;PAGES.track=trackV;Object.assign(A,{ttab:el=>{ui.tt=el.dataset.k;render()},tclr:()=>{ui.tq='';render()}});
 async function hgPut(L,msg){const{error}=await sb.from('docs').upsert({kind:'cfg',id:'guide',data:{sections:L}});if(error)return toast('ماتحفظش: '+error.message);HGUIDE=L;ui.hge=null;render();toast(msg)}
 document.addEventListener('input',e=>{if(e.target.id!=='oe_amount')return;const z=$('#oe_zw');if(z)z.style.display=e.target.value.trim()!==''&&+e.target.value===0?'':'none'});
-Object.assign(A,{oeOpen:el=>{ui.oe=el.dataset.id;render();scrollTo(0,0)},oeCan:()=>{ui.oe=null;render()},
+Object.assign(A,{payX:async el=>{const o=S.orders.find(x=>String(x.id)===el.dataset.id);if(!o||!canPayX(o)||ui.busy)return;const amt=paidOf(o),tot=+o.total||0,bc=o.bosta&&o.bosta.tn&&o.bosta.cod!=null&&+o.bosta.cod!==tot?+o.bosta.cod:null;
+  if(!confirm(`تلغي تحويل ${amt} جنيه؟ المطلوب من العميلة عند الاستلام هيبقى ${tot} جنيه`+(bc!==null?'\n\n'+`خد بالك: الشحنة على بوسطة متسجلة بـ ${bc} جنيه ولازم تتعدل هناك`:'')))return;
+  const old={ymd:rdateOf(o),phone:o.phone,total:sheetTot(o)},p=o.pay;o.payx={m:p.m,amt,url:p.url||'',by:p.by||'',ts:p.ts||'',xby:me.u,xts:now()};delete o.pay;
+  o.log.push({ts:now(),by:me.u,txt:'لغى التحويل: '+PAYM[p.m]+' '+amt+' جنيه، والمطلوب عند الاستلام بقى '+tot});save();
+  if(o.sheet&&sheetOn()){ui.busy=1;render();try{const r=await fn('sheet',{orders:[{...sheetPayload(o),_edit:old}]});toast(r&&r.added?'التحويل اتلغى والشيت اتعدل ✓':'التحويل اتلغى هنا بس مالقيتش صفه في الشيت، عدّله هناك بإيدك')}catch(e){toast('التحويل اتلغى هنا بس الشيت ماتحدثش: '+e.message)}ui.busy=0;render()}else{render();toast('التحويل اتلغى ✓')}},
+ oeOpen:el=>{ui.oe=el.dataset.id;render();scrollTo(0,0)},oeCan:()=>{ui.oe=null;render()},
  oeSave:async el=>{const o=S.orders.find(x=>String(x.id)===el.dataset.id);if(!o||!canEditO(o))return toast('الأوردر ده مينفعش يتعدل دلوقتي');const g=k=>{const e=$('#oe_'+k);return e?e.value.trim():''};
   const n={name:g('name'),phone:digits(g('phone')).replace(/\D/g,''),phone2:digits(g('phone2')).replace(/\D/g,''),gov:g('gov'),city:g('city'),addr:g('addr'),order:g('order'),count:+g('count'),amount:+g('amount'),delivery:+g('delivery')||0,notes:g('notes')};
   if(g('amount')==='')return toast('مفيش مبلغ');n.zwhy=n.amount===0?g('zwhy').replace(/\s+/g,' '):'';if(n.amount===0&&!zwOk(n.zwhy)){const z=$('#oe_zw');if(z)z.style.display='';return toast('الأوردر ده بصفر: لازم تكتبي السبب')}
@@ -1778,7 +1784,7 @@ Object.assign(A,{pfEx:async el=>{if(!confirm('تلغي الخصم ده؟ مش ه
  pfSave:async()=>{const R=PF.C['*']||{},v=id=>Math.max(0,Math.round(+(document.getElementById(id)||{}).value||0)),n=(R.reply&&R.reply.length?R.reply:[[31,6],[20,4],[10,2],[5,1]]).length;
   const nr={...R,from:(document.getElementById('pfFrom')||{}).value||'',cap:v('pfCap'),step:Math.max(1,v('pfStep')),absent:v('pfAbs'),reply:[...Array(n)].map((_,i)=>[v('pfRm'+i),v('pfRp'+i)]).filter(r=>r[0]>0).sort((a,b)=>b[0]-a[0]),rec:[...document.querySelectorAll('.pfRec:checked')].map(x=>x.value),lift:[...document.querySelectorAll('.pfLft:checked')].map(x=>x.value),brate:Math.min(100,v('pfBr')),bmax:Math.min(100,v('pfBm')),bweek:Math.min(5,v('pfBw')),bonus:pfB().L.map((r,i)=>[r[0],Math.max(1,Math.min(5,v('pfBp'+i)))])};
   const{error}=await sb.from('perf_cfg').upsert([{u:'*',data:nr},...pfPeople().map(u=>({u:u.u,data:{...(PF.C[u.u]||{}),sal:v('pfS_'+u.u)}}))]);if(error)return toast(error.message);toast('اتحفظ ✓');pfLoad(1)}});
-const APPVER='202612241000';let verNew='';
+const APPVER='202612241100';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
