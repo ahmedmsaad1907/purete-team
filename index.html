@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pureté Team</title>
-<script src="en.js?v=202612241100"></script>
+<script src="en.js?v=202612241300"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#F2F5F9">
@@ -516,8 +516,9 @@ function pnItems(o){const t=String(o.order||'');if(o.by!=='web')return null;
 const sheetOrder=o=>{const L=pnItems(o);return L?L.map(x=>(x.q>1?x.q+' ':'')+x.n).join(' + '):o.order};
 const sheetCount=o=>{const L=pnItems(o);return L?L.reduce((a,x)=>a+x.q,0):o.count};
 
+const dueOf=o=>{const p=paidOf(o);if(!(p>0))return[o.amount,o.delivery];const c=codOf(o),d=Math.min(c,Math.max(0,(+o.delivery||0)-p));return[c-d,d]};
 const sheetTot=o=>paidOf(o)>0?codOf(o):o.total;
-function sheetPayload(o){const pd=paidOf(o)>0;return{oid:String(o.id),ymd:rdateOf(o),brand:SHEET_BRAND[o.brand]||'',platform:PLATFORM_EN[o.src]||o.src||'',count:sheetCount(o),order:sheetOrder(o),name:o.name,city:o.city,gov:o.gov,addr:o.addr,phone:o.phone,phone2:o.phone2,amount:pd?Math.max(0,codOf(o)-(+o.delivery||0)):o.amount,delivery:o.delivery,total:sheetTot(o),notes:[o.notes||'',zNote(o),pd?'إجمالي الأوردر '+o.total:''].filter(Boolean).join(' | '),moderator:MOD_EN[o.by]||(U(o.by)||{}).name||o.by,status:ST[o.status][0],reason:o.reason||'',paym:PAYM_EN[(o.pay&&o.pay.m)||'cod']+(paidOf(o)&&o.pay.st==='ok'?'':paidOf(o)?' (review)':''),paid:paidOf(o),cod:codOf(o)}}
+function sheetPayload(o){const pd=paidOf(o)>0;return{oid:String(o.id),ymd:rdateOf(o),brand:SHEET_BRAND[o.brand]||'',platform:PLATFORM_EN[o.src]||o.src||'',count:sheetCount(o),order:sheetOrder(o),name:o.name,city:o.city,gov:o.gov,addr:o.addr,phone:o.phone,phone2:o.phone2,amount:dueOf(o)[0],delivery:dueOf(o)[1],total:sheetTot(o),notes:[o.notes||'',zNote(o),pd?'إجمالي الأوردر '+o.total:''].filter(Boolean).join(' | '),moderator:MOD_EN[o.by]||(U(o.by)||{}).name||o.by,status:ST[o.status][0],reason:o.reason||'',paym:PAYM_EN[(o.pay&&o.pay.m)||'cod']+(paidOf(o)&&o.pay.st==='ok'?'':paidOf(o)?' (review)':''),paid:paidOf(o),cod:codOf(o)}}
 // الرد بييجي من الشيت نفسه: لو رفض أو النت فصل الأوردر بيفضل "مااتبعتش" ويتبعت تاني
 async function sendOrders(list){if(!sheetOn()||!list.length)return false;
  try{await fn('sheet',{orders:list.map(sheetPayload)});list.forEach(o=>{o.sheet=1;const c=S.orders.find(x=>String(x.id)===String(o.id));if(c)c.sheet=1});save();return true}
@@ -1048,14 +1049,14 @@ async function xlsxDl(d,rows){await xlLoad();const[y,m,dd]=d.split('-'),wb=new E
  const dt=new Date(Date.UTC(+y,+m-1,+dd));
  rows.forEach((o,i)=>{const n=i+3,r=ws.getRow(n);r.height=64.05;const paid=paidOf(o),pm=o.pay&&o.pay.m;
   const notes=[o.notes||'',zNote(o),paid?'مدفوع '+paid+' '+(PAYM_EN[pm]||'')+' · المطلوب عند الاستلام '+codOf(o):''].filter(Boolean).join(' | ');
-  const V=[i+1,'',o.name||'',+sheetCount(o)||sheetCount(o)||'',sheetOrder(o)||'',dt,o.city||'',GOVAR[o.gov]||o.gov||'',o.addr||'',o.phone||'',o.phone2||'',+o.amount||0,+o.delivery||0,{formula:'L'+n+'+M'+n},notes,'',''];
+  const V=[i+1,'',o.name||'',+sheetCount(o)||sheetCount(o)||'',sheetOrder(o)||'',dt,o.city||'',GOVAR[o.gov]||o.gov||'',o.addr||'',o.phone||'',o.phone2||'',+dueOf(o)[0]||0,+dueOf(o)[1]||0,(+dueOf(o)[0]||0)+(+dueOf(o)[1]||0)?{formula:'L'+n+'+M'+n,result:(+dueOf(o)[0]||0)+(+dueOf(o)[1]||0)}:0,notes,'',''];
   V.forEach((v,c)=>{const x=r.getCell(c+1);x.value=v===''?null:v;x.font=font;x.alignment={horizontal:'center',vertical:'middle',wrapText:true};x.border=bd;if(c===5)x.numFmt='dd/mm/yyyy';if(c===9||c===10)x.numFmt='@'});
   r.getCell(17).dataValidation={type:'list',allowBlank:true,formulae:['"✓,✗"']}});
  const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=+dd+'.'+(+m)+'.'+y+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);toast('الملف نزل ✓')}
-function sheetV(){const rows=sheetRows(),d=sheetDay(),f=ui.sf||'all',sum=rows.reduce((a,o)=>a+(+o.amount||0),0);
+function sheetV(){const rows=sheetRows(),d=sheetDay(),f=ui.sf||'all',sum=rows.reduce((a,o)=>a+(+dueOf(o)[0]||0),0);
  return `<div class="pagehead"><div><h1>شيت الأوردرات</h1><p>نفس أعمدة شيت Pureté Team Orders (شكل تاب Orders)</p></div><div class="grow"></div>${extLinks()}
  <label style="margin:0">اعرض يوم<input type="date" id="sd" value="${d}"></label></div>
- <div class="grid g3" style="margin-bottom:16px">${kpi('bag',rows.length,'عدد الأوردرات')}${kpi('sheet',money(sum),'إجمالي المبلغ من غير الشحن')}${kpi('truck',money(rows.reduce((a,o)=>a+(+o.delivery||0),0)),'إجمالي الشحن')}</div>
+ <div class="grid g3" style="margin-bottom:16px">${kpi('bag',rows.length,'عدد الأوردرات')}${kpi('sheet',money(sum),'إجمالي المبلغ من غير الشحن')}${kpi('truck',money(rows.reduce((a,o)=>a+(+dueOf(o)[1]||0),0)),'إجمالي الشحن')}</div>
  <div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="tabs">${[['all','كل اللي مش ملغي'],['ok','المؤكد بس'],...Object.keys(BRANDS).map(b=>[b,BRANDS[b].n])].map(([k,l])=>`<button class="tab ${f===k?'on':''}" data-a="sf" data-f="${k}">${l}</button>`).join('')}</div>
  <div class="row"><button class="btn pri" data-a="copySheet">${ic('copy',16)} انسخ الصفوف</button><button class="btn" data-a="dlSheet">${ic('dl',16)} نزّل الشيت</button></div></div>
  ${rows.length?`<div class="card tblwrap"><table class="tbl" style="font-size:12.5px"><tr>${SHEET_COLS.map(c=>`<th dir="ltr">${c}</th>`).join('')}</tr>${rows.map((o,i)=>`<tr data-a="order" data-id="${o.id}" style="cursor:pointer">${rowVals(o,i).map((v,j)=>`<td ${j===4?'style="min-width:320px;white-space:normal"':j===8?'style="min-width:340px;white-space:normal"':j===2||j===6?'style="min-width:130px"':j===9||j===10?'style="white-space:nowrap"':''}>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>`:'<div class="card empty">مفيش أوردرات في اليوم ده</div>'}
@@ -1292,8 +1293,10 @@ const A={
  paySet:async el=>{let o=S.orders.find(x=>String(x.id)===el.dataset.id);if(!o)return;const m=$('#payM').value,a=+$('#payA').value||0;
   if(m!=='cod'&&!(a>0))return toast('اكتبي المبلغ اللي اتحوّل');if(a>(+o.total||0))return toast('المبلغ أكبر من الإجمالي');
   let im=null;if(m!=='cod'&&!(o.pay&&o.pay.thumb)){const pf=$('#payF'),fl=pf&&pf.files[0];if(!fl||!/^image\//.test(fl.type))return toast('ارفعي سكرين التحويل الأول');try{im=await shrinkImg(fl)}catch(e){return toast(e.message)}o=S.orders.find(x=>String(x.id)===el.dataset.id);if(!o)return}
+  const old={ymd:rdateOf(o),phone:o.phone,total:sheetTot(o)};
   o.pay=m==='cod'?{m:'cod'}:{...(o.pay||{}),...(im?{thumb:im.thumb,url:''}:{}),m,amt:a,st:(o.pay&&o.pay.m===m&&+o.pay.amt===a&&o.pay.st)||'review',by:(o.pay&&o.pay.by)||me.u,ts:(o.pay&&o.pay.ts)||now()};
-  o.log.push({ts:now(),by:me.u,txt:m==='cod'?'الدفع: كاش عند الاستلام':`الدفع: ${PAYM[m]} ${a} · عند الاستلام ${codOf(o)}`});save();if(o.sheet)sendStatus(o);render();toast('اتحفظ ✓');if(im)upDrive(o.id,im.big)},
+  o.log.push({ts:now(),by:me.u,txt:m==='cod'?'الدفع: كاش عند الاستلام':`الدفع: ${PAYM[m]} ${a} · عند الاستلام ${codOf(o)}`});save();render();if(im)upDrive(o.id,im.big);
+  if(o.sheet&&sheetOn()){try{const r=await fn('sheet',{orders:[{...sheetPayload(o),_edit:old}]});toast(r&&r.added?'اتعدل هنا وفي الشيت ✓':'اتعدل هنا بس مالقيتش صفه في الشيت، عدّله هناك بإيدك')}catch(e){toast('اتعدل هنا بس الشيت ماتحدثش: '+e.message)}}else toast('اتحفظ ✓')},
  st:async el=>{let o=S.orders.find(x=>x.id==el.dataset.id);const s=el.dataset.s,id=el.dataset.id;let why='';if(!o)return;
   if(s==='confirmed'&&needRev(o))return toast('الأوردر ده مدفوع أونلاين: راجعي التحويل الأول ودوسي "التحويل وصل ✓"');
   if(s==='cancelled'||s==='returned'){if(document.querySelector('.whybg'))return;const was=o.status,r=await askWhy(o);if(r===null)return;why=r;o=S.orders.find(x=>x.id==id);if(!o||o.status!==was)return toast('حالة الأوردر اتغيرت وانتي بتختاري السبب: راجعيه الأول')}
@@ -1784,7 +1787,7 @@ Object.assign(A,{pfEx:async el=>{if(!confirm('تلغي الخصم ده؟ مش ه
  pfSave:async()=>{const R=PF.C['*']||{},v=id=>Math.max(0,Math.round(+(document.getElementById(id)||{}).value||0)),n=(R.reply&&R.reply.length?R.reply:[[31,6],[20,4],[10,2],[5,1]]).length;
   const nr={...R,from:(document.getElementById('pfFrom')||{}).value||'',cap:v('pfCap'),step:Math.max(1,v('pfStep')),absent:v('pfAbs'),reply:[...Array(n)].map((_,i)=>[v('pfRm'+i),v('pfRp'+i)]).filter(r=>r[0]>0).sort((a,b)=>b[0]-a[0]),rec:[...document.querySelectorAll('.pfRec:checked')].map(x=>x.value),lift:[...document.querySelectorAll('.pfLft:checked')].map(x=>x.value),brate:Math.min(100,v('pfBr')),bmax:Math.min(100,v('pfBm')),bweek:Math.min(5,v('pfBw')),bonus:pfB().L.map((r,i)=>[r[0],Math.max(1,Math.min(5,v('pfBp'+i)))])};
   const{error}=await sb.from('perf_cfg').upsert([{u:'*',data:nr},...pfPeople().map(u=>({u:u.u,data:{...(PF.C[u.u]||{}),sal:v('pfS_'+u.u)}}))]);if(error)return toast(error.message);toast('اتحفظ ✓');pfLoad(1)}});
-const APPVER='202612241100';let verNew='';
+const APPVER='202612241300';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
