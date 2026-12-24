@@ -456,10 +456,10 @@ async function sync(){if(!me)return;if(syncing){save();return}syncing=true;dirty
 addEventListener('beforeunload',e=>{if(dirty||syncing){e.preventDefault();e.returnValue=''}});
 function netState(ok){const el=$('#net');if(el)el.style.display=ok?'none':'inline-flex'}
 
-async function loadAll(){S=emptyS();SNAP.clear();KBP=null;KBDOCS={};KBC={};
+async function loadAll(){S=emptyS();RS.cur='';SNAP.clear();KBP=null;KBDOCS={};KBC={};
  const mems=async()=>{const m=await sb.from('members').select('*');if(m.error)throw m.error;m.data.forEach(applyMember)};
  // كل حاجة ما عدا ملفات المساعد (needKb) والنسخ الاحتياطية من الإعدادات
- const docs=async()=>{for(let from=0;;from+=1000){const{data,error}=await sb.from('docs').select('kind,id,data').neq('id','kbdocs').not('id','like','%_bak_%').order('kind').order('id').range(from,from+999);if(error)throw error;data.forEach(r=>applyDoc(r.kind,r.id,r.data));if(data.length<1000)break}};
+ const docs=async()=>{for(let from=0;;from+=1000){const{data,error}=await sb.from('docs').select('kind,id,data,updated_at').neq('id','kbdocs').not('id','like','%_bak_%').order('kind').order('id').range(from,from+999);if(error)throw error;data.forEach(r=>{applyDoc(r.kind,r.id,r.data);seen(r)});if(data.length<1000)break}};
  const avs=async()=>{try{const av=await sb.from('avatars').select('u,img');(av.data||[]).forEach(r=>AV[r.u]=r.img)}catch(e){}};
  await Promise.all([mems(),docs(),avs(),ownerFeed()]);
  S.orders.sort((a,b)=>a.ts.localeCompare(b.ts))}
@@ -470,6 +470,29 @@ function needKb(){return KBP||(KBP=(async()=>{const{data,error}=await sb.from('d
 async function ownerFeed(){const{data,error}=await sb.rpc('owner_orders');if(error)return false;(data||[]).forEach(r=>applyDoc('order',r.id,r.data));return true}
 setInterval(async()=>{if(me&&me.role==='owner'&&!document.hidden&&await ownerFeed())renderSoon()},60000);
 let rt=null,needRender=false;
+// لو الاتصال اللحظي قطع (الجهاز نام أو النت فصل) الصفحة بتجيب اللي اتغير من آخر مرة بس، من غير ما تلمس تعديل لسه ماتحفظش
+const RS={cur:'',busy:false,last:0,day:''};
+function seen(r){if(r.updated_at&&r.updated_at>RS.cur)RS.cur=r.updated_at}
+async function resync(wake){if(!me||RS.busy||document.hidden||!RS.cur)return;if(wake&&Date.now()-RS.last<3000)return;
+ RS.busy=true;const gap=Date.now()-RS.last;let ch=0;
+ try{const base=new Map(SNAP),since=new Date(new Date(RS.cur)-120000).toISOString();
+  for(let from=0;;from+=1000){const{data,error}=await sb.from('docs').select('kind,id,data,updated_at').neq('id','kbdocs').not('id','like','%_bak_%').gte('updated_at',since).order('updated_at').order('kind').order('id').range(from,from+999);if(error)throw error;
+   const mine=docsOf();
+   data.forEach(r=>{seen(r);const d=r.data;if(!d)return;if(r.kind==='order')d.id=+d.id||d.id;const k=r.kind+'|'+r.id,s=SNAP.get(k),v=stable(r.kind==='kb'?{rules:'',brands:{},...d}:d);
+    if(s===v||s!==base.get(k))return; // هي هي، أو وصل أحدث منها وإحنا بنحمّل
+    const m=mine.get(k);if(m&&s!==undefined&&stable(m.data)!==s)return; // فيه تعديل هنا لسه بيتحفظ
+    applyDoc(r.kind,r.id,d);ch++});
+   if(data.length<1000)break}
+  if(ch)S.orders.sort((a,b)=>a.ts.localeCompare(b.ts));
+  if(wake&&gap>90000){const m=await sb.from('members').select('*');if(!m.error)m.data.forEach(x=>{const i=S.users.find(u=>u.uid===x.uid);if(!i||stable(i)!==stable(memberUser(x))){applyMember(x);ch++}});ntLoad()}
+  RS.last=Date.now();
+  if(rt&&!['joined','joining'].includes(rt.state))live()}
+ catch(e){}finally{RS.busy=false}
+ const d=today();if(RS.day&&RS.day!==d)ch++;RS.day=d;
+ if(ch){if($('#chatL'))$('#chatL').innerHTML=chatL();renderSoon()}}
+setInterval(()=>resync(),60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resync(1)});
+addEventListener('focus',()=>resync(1));addEventListener('online',()=>resync(1));
 const typing=()=>{const f=document.activeElement;return f&&/INPUT|TEXTAREA|SELECT/.test(f.tagName)&&f.closest('#app')};
 function renderSoon(){if(typing()){needRender=true;return}render()}
 setInterval(()=>{if(needRender&&!typing()){needRender=false;render()}},1500);
@@ -484,7 +507,7 @@ async function boot(){const{data:{session}}=await sb.auth.getSession();
  me=S.users.find(u=>u.uid===session.user.id)||null;
  if(!me||!me.active||me.deleted){await sb.auth.signOut();me=null;render();return toast('الحساب ده مقفول أو مش موجود')}
  if(me.role==='admin'&&me.greet&&!me.main&&page==='home')page='ceo';
- I18N.names(S.users.map(u=>uname(u.u)).concat(S.users.map(u=>u.name)));bootRole=me.role;live();render();ntLoad();setTimeout(pushSync,1500);logOpen()}
+ I18N.names(S.users.map(u=>uname(u.u)).concat(S.users.map(u=>u.name)));bootRole=me.role;RS.last=Date.now();RS.day=today();live();render();ntLoad();setTimeout(pushSync,1500);logOpen()}
 // استدعاء دوال السيرفر (الشيت والـAI والحسابات)
 async function fn(name,body){const{data,error}=await sb.functions.invoke(name,{body});
  if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}
@@ -1787,7 +1810,7 @@ Object.assign(A,{pfEx:async el=>{if(!confirm('تلغي الخصم ده؟ مش ه
  pfSave:async()=>{const R=PF.C['*']||{},v=id=>Math.max(0,Math.round(+(document.getElementById(id)||{}).value||0)),n=(R.reply&&R.reply.length?R.reply:[[31,6],[20,4],[10,2],[5,1]]).length;
   const nr={...R,from:(document.getElementById('pfFrom')||{}).value||'',cap:v('pfCap'),step:Math.max(1,v('pfStep')),absent:v('pfAbs'),reply:[...Array(n)].map((_,i)=>[v('pfRm'+i),v('pfRp'+i)]).filter(r=>r[0]>0).sort((a,b)=>b[0]-a[0]),rec:[...document.querySelectorAll('.pfRec:checked')].map(x=>x.value),lift:[...document.querySelectorAll('.pfLft:checked')].map(x=>x.value),brate:Math.min(100,v('pfBr')),bmax:Math.min(100,v('pfBm')),bweek:Math.min(5,v('pfBw')),bonus:pfB().L.map((r,i)=>[r[0],Math.max(1,Math.min(5,v('pfBp'+i)))])};
   const{error}=await sb.from('perf_cfg').upsert([{u:'*',data:nr},...pfPeople().map(u=>({u:u.u,data:{...(PF.C[u.u]||{}),sal:v('pfS_'+u.u)}}))]);if(error)return toast(error.message);toast('اتحفظ ✓');pfLoad(1)}});
-const APPVER='202612241300';let verNew='';
+const APPVER='202612251000';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
