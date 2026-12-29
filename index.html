@@ -7,7 +7,7 @@
 <script src="en.js?v=202612241300"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
-<meta name="theme-color" content="#F2F5F9">
+<meta name="theme-color" content="#EAF0F6">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pureté Team">
@@ -268,6 +268,57 @@ body{background:var(--bg)}
  .navbg{display:block;position:fixed;inset:0;background:rgba(10,25,45,.4);z-index:55;opacity:0;pointer-events:none;transition:opacity .25s}
  body.navon .navbg{opacity:1;pointer-events:auto}
 }@media(max-width:900px){.top{background:rgba(255,255,255,.95);backdrop-filter:none;-webkit-backdrop-filter:none}.whybg{background:rgba(15,30,55,.5)}.whybg,.toast,.ntpop,.authcard,.hper{backdrop-filter:none;-webkit-backdrop-filter:none}.toast{background:rgba(15,58,107,.96)}.authcard{background:#fff}body::before,body::after{filter:none;will-change:auto;opacity:.4}}
+/* ===== الشكل الجديد (خطوة 57): درجات أزرق الشركة، والرملي للي محتاج إجراء بس ===== */
+:root{--bg:#EAF0F6;--ink:#0B2545;--mute:#52647B;--line:#DAE3EC;--line2:#EDF2F7;--ice:#CDEBF9;--ice2:#E4F3FB;--deep:#1579B4;--mid:#74C5E9;--sand:#FFE7BD;--mint:#CFEEDD;--rose:#F9DAD5;--r:24px;--sh:none}
+body{background:var(--bg)}body::before,body::after{display:none}
+.card,.pcard{border:0;background:#fff;box-shadow:none}.pcard .ph{background:#F6F9FC}
+@media(hover:hover){.card.kpi:hover,.tk:hover,.pcard:hover{transform:none;box-shadow:none}}
+.kpi .ic{display:none}.kpi .n{font-size:32px;font-weight:900;color:var(--ink)}
+.top{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:0}
+.side{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;border-left:0}
+.brand{border-bottom:0}.brand .sub{display:none}
+.nav{color:#3F5168;border-radius:14px}.nav:hover{background:rgba(255,255,255,.6)}
+.nav.on{background:#fff;color:var(--navy)}.nav.on svg{color:var(--deep)}.nav.on::before{display:none!important}
+.navsec{color:#5C6E85}
+.btn{border-radius:12px}.btn.sm{border-radius:10px}.btn.pri,.btn.okb,.btn.sky{box-shadow:none}.btn.sky{background:var(--deep);border-color:var(--deep)}
+.tab{border-color:transparent;background:transparent;border-radius:12px;padding:5px 12px;font-size:13px}.tab:hover{background:#fff}.tab.on{background:var(--navy);border-color:var(--navy)}
+.card .tab{background:var(--line2)}.card .tab.on{background:var(--navy)}
+.tbl th{background:transparent}.chip{border-radius:9px}.wl,.note{border-radius:14px}
+.ann,.ann.me{border-right:0;background:#F4F8FB;border-radius:16px;padding:10px 14px;margin-bottom:8px}.ann.me{background:var(--ice2)}
+.hper{border-radius:16px;border:0}.hper button{border-radius:12px}.hper button.on{box-shadow:none}
+/* لوحة التحكم */
+.dsh{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.dt{border-radius:28px;padding:24px;background:#fff;min-width:0}.dt h2{font-size:16px;font-weight:800}
+.dt .v{font-size:clamp(38px,4.4vw,58px);font-weight:900;line-height:1.4;letter-spacing:-1px;white-space:nowrap;margin:-4px 0 0}
+.dhd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.dsal{grid-column:span 7;background:var(--ice)}.dord{grid-column:span 5;background:var(--navy);color:#fff}
+.dtag{background:#fff;color:var(--ink);border-radius:14px;padding:7px 14px;font-weight:800;white-space:nowrap}.dtag small{display:block;font-size:12px;font-weight:600;color:var(--mute)}
+.dsub{font-weight:600;font-size:13.5px}.dord .dsub{color:#C9DAEC}
+.dch{display:flex;align-items:flex-end;gap:clamp(2px,1vw,12px);margin-top:18px}
+.dcol{flex:1;min-width:0;max-width:130px;margin:0 auto;text-align:center;font-size:12.5px;font-weight:700;position:relative;outline:0}
+.dcol .bx{height:184px;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-bottom:2px solid rgba(11,37,69,.14)}
+.dcol .bx>i{flex:1;max-width:26px;border-radius:6px 6px 0 0;background:#fff}.dcol .bx>span{flex:1.8;max-width:46px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
+.dcol .bx>span i{display:block;border-radius:6px 6px 0 0;background:var(--deep)}.dcol .bx>span i+i{border-radius:0}.dcol .bx>span i.w{background:var(--mid)}.dcol.pk .bx>span i:not(.w){background:var(--navy)}
+.dcol .lb{height:24px;line-height:24px;white-space:nowrap;overflow:visible}
+.dcol .tp{display:none;position:absolute;bottom:calc(100% - 26px);left:50%;transform:translateX(-50%);z-index:4;background:var(--navy);color:#fff;border-radius:12px;padding:8px 12px;font-size:12.5px;font-weight:700;white-space:nowrap;text-align:right;line-height:1.7;pointer-events:none}
+.dcol:first-child .tp{left:auto;right:0;transform:none}.dcol:last-child .tp{left:0;transform:none}
+.dcol:hover .tp,.dcol:focus .tp{display:block}.dcol:focus-visible .bx{outline:2px solid var(--navy);outline-offset:3px;border-radius:6px}
+.dlg{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;font-weight:700;margin-top:10px}.dlg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+.dbr{display:grid;gap:14px;margin-top:20px}.dbr>div>div:first-child{display:flex;justify-content:space-between;font-weight:700;margin-bottom:5px}.dbr u{display:block;height:10px;border-radius:6px;background:#2A5282}.dbr u i{display:block;height:10px;border-radius:6px;background:var(--sky)}
+.dneed{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.dneed .dt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 24px}.dneed .hot{background:var(--sand)}.dneed b{display:block;font-size:36px;font-weight:900;line-height:1.2;white-space:nowrap}.dneed span{font-weight:700;line-height:1.45;display:block}.dneed .btn{padding:9px 20px;font-size:14.5px;flex-shrink:0}
+.dteam{grid-column:span 7}.dstg{grid-column:span 5}
+.dppl{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:14px 8px;margin-top:18px}.dppl button{background:none;border:0;padding:6px 2px;border-radius:16px;cursor:pointer;text-align:center;line-height:1.5;min-width:0}.dppl button:hover{background:var(--line2)}
+.dppl .av{margin:0 auto 8px;background-color:var(--ice);color:var(--navy)}.dppl .av.hasimg{color:transparent}.dppl button:first-child .av:not(.hasimg){background:var(--navy);color:#fff}.dppl b{display:block;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dppl .money{font-weight:800;font-size:13.5px;white-space:nowrap}.dppl small{display:block;color:var(--mute);font-weight:600;font-size:12.5px}
+.dsts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}.dsts button{border:0;border-radius:18px;padding:12px 14px;text-align:start;font-weight:700;font-size:13px;line-height:1.4;cursor:pointer;color:var(--ink)}.dsts b{display:block;font-size:28px;font-weight:900;line-height:1.25}.dsts button:hover{filter:brightness(.97)}
+.dmore{margin-top:26px}.dmore>.tabs{margin-bottom:12px}.dmore>.card{margin:0!important}
+.content.pg-in .dsh>*{animation:pgIn .32s var(--ease) both}@keyframes grow{from{transform:scaleY(0)}}.content.pg-in .dcol .bx i{transform-origin:bottom;animation:grow .5s var(--ease) both}
+.dsh button:focus-visible,.tab:focus-visible,.nav:focus-visible,.btn:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+@media(max-width:1150px){.dsal,.dord,.dteam,.dstg{grid-column:1/-1}}
+@media(max-width:900px){.top{background:var(--bg);position:static}.side{background:var(--bg)}.nav.on{box-shadow:none;background:#fff}.card{border-radius:22px}
+ .dsh{gap:12px}.dt{border-radius:24px;padding:18px}.dneed{gap:10px;grid-template-columns:1fr}.dneed .dt{padding:14px 18px}.dneed .dt>div{display:flex;align-items:center;gap:12px}.dneed b{font-size:28px}
+ .dcol .bx{height:128px}.dcol{font-size:11px}.dppl{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pagehead .tabs{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px;padding:2px 12px;max-width:100vw;scrollbar-width:none}.pagehead .tabs::-webkit-scrollbar{display:none}.pagehead .tab{white-space:nowrap;flex-shrink:0;padding:8px 13px}}
 </style>
 </head>
 <body>
@@ -742,12 +793,33 @@ function personV(){const u=U(ui.pu);if(!u||!(isMgr(me)||isOwner()))return '<div 
 // تنبيه لو أوردرات الموقع بطّلت تنزل (Shopify بيوقف الربط لوحده لو فشل كتير)
 function webHealthV(){const w=S.orders.filter(o=>o.by==='web');if(!w.length)return '';const last=w.reduce((m,o)=>o.ts>m?o.ts:m,'');const h=(Date.now()-new Date(last))/36e5;
  return h>24?`<div class="note" style="margin-bottom:16px;background:var(--badbg);border-color:#F5C9C4;color:var(--bad)">${ic('info',16)}<span><b>مفيش أوردرات نزلت من الموقع من ${Math.floor(h)} ساعة.</b> لو فيه أوردرات على Shopify ومش ظاهرة هنا، يبقى الربط وقف: افتح Shopify > Settings > Notifications > Webhooks واتأكد إن الاتنين موجودين.</span></div>`:''}
-function dashV(){const p=ui.dp||'today',T=ordersIn(p,0,''),ok=T.filter(o=>OKS.includes(o.status)),pend=S.orders.filter(o=>o.status==='pending'||o.status==='noanswer');
- const here=S.users.filter(u=>staff(u)&&u.active&&onShift(u)).length,all=S.users.filter(u=>staff(u)&&u.active).length,rev=S.design.filter(d=>d.status==='review'),hr=new Date().getHours();
- return `<div class="pagehead"><div><h1>${hr>=5&&hr<15?'صباح الفل':'مساء الفل'} يا ${esc(String(me.greet||me.name||'').split(' ')[0])}</h1><p>كل اللي بيحصل في التيم في صفحة واحدة</p></div><div class="grow"></div>${periodTabs()}</div>${webHealthV()}${shopAlertV()}
- <div class="grid g4" style="margin-bottom:16px">${kpi('users',`${here}<span class="mute" style="font-size:15px"> / ${all}</span>`,'في الشيفت دلوقتي')}${kpi('bag',T.length,'الأوردرات · '+PERIODS[p])}${kpi('check',pend.length,'مستنية تأكيد')}${kpi('sheet',money(ok.reduce((a,o)=>a+(+o.amount||0),0)),'المبلغ المؤكد من غير الشحن · '+PERIODS[p])}</div>
- <div class="two"><div class="stack">${teamPerfV(1)}${attV()}${opensV()}</div><div class="stack">${raceV(p)}${tasksDashV()}${bostaDashV()}${payCardV(S.orders.filter(o=>inPeriod(dayOf(o.ts))),'المدفوع أونلاين · '+PERIODS[ui.dp||'today'])}${coverageV()}
- <div class="card"><h3>${ic('pen')} تصميمات مستنية موافقتك</h3>${rev.length?rev.map(d=>`<div class="row" style="justify-content:space-between;margin-bottom:8px"><div>${bl(d.b)} <b>${esc(d.title)}</b></div><button class="btn sm" data-a="go" data-p="design">افتح</button></div>`).join(''):'<div class="mute">مفيش حاجة مستنياك</div>'}</div>${annV(true)}</div></div>`}
+const amtOK=L=>L.filter(o=>OKS.includes(o.status)).reduce((s,o)=>s+(+o.amount||0),0),isWait=o=>o.status==='pending'||o.status==='noanswer',amtW=L=>L.filter(isWait).reduce((s,o)=>s+(+o.amount||0),0);
+// الفترة اللي قبلها لحد نفس الساعة (لو الفترة لسه ماخلصتش)، ولو السيستم ماكانش شغال فيها كلها مفيش مقارنة
+function dPrev(p){const[f,t]=rangeOf(p,0),[pf]=rangeOf(p,1),n=Math.round((new Date(t+'T12:00')-new Date(f+'T12:00'))/864e5)+1,first=S.orders.reduce((m,o)=>o.ts<m?o.ts:m,'9');
+ if(first>='9'||dayOf(first)>pf)return null;const cut=t===today()?new Date(Date.now()-n*864e5).toISOString():'9';return ordersIn(p,1,'').filter(o=>o.ts<=cut)}
+function dSeries(p,T,P){const[f,t]=rangeOf(p,0),[pf]=rangeOf(p,1),D=x=>new Date(x+'T12:00'),n=Math.round((D(t)-D(f))/864e5)+1,sh=x=>x.split('-').reverse().slice(0,2).map(Number).join('/'),B=[];
+ const add=(L,k,base)=>L.forEach(o=>{const i=n===1?Math.floor(new Date(o.ts).getHours()/3):Math.floor(Math.round((D(dayOf(o.ts))-D(base))/864e5)/(n>31?7:1)),x=B[i];if(!x)return;const v=+o.amount||0;if(OKS.includes(o.status))x[k]+=v;else if(k==='c'&&isWait(o))x.w+=v});
+ const cnt=n===1?8:n>31?Math.ceil(n/7):n,every=cnt>16?5:cnt>10?2:1;
+ for(let i=0;i<cnt;i++){let l,tt;if(n===1){const H=k=>(k%12||12)+(k<12?' ص':' م');l=H(i*3);tt='من '+H(i*3)+' لـ '+H((i*3+3)%24)}else{const d=ymd(new Date(+D(f)+i*(n>31?7:1)*864e5));tt=n>31?'الأسبوع من '+sh(d):D(d).toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'numeric'});l=n<=7?(d===today()?'النهارده':D(d).toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long'}).replace('يوم ','')):sh(d)}B.push({l,tt,c:0,w:0,p:0,s:i%every===0})}
+ add(T,'c',f);if(P)add(P,'p',pf);return B}
+function salesV(p,T,P){const B=dSeries(p,T,P),mx=Math.max(1,...B.map(x=>Math.max(x.c+x.w,x.p))),pk=B.reduce((m,x,i)=>x.c>(B[m]?B[m].c:0)?i:m,-1),val=amtOK(T),w=amtW(T),[f,t]=rangeOf(p,0),pv=P?amtOK(P):0,cmp=P&&pv&&(t<today()||!['today','td2'].includes(p)),d=cmp?Math.round((val-pv)/pv*100):0,H=v=>v?Math.max(3,Math.round(v/mx*100)):0;
+ return `<section class="dt dsal"><div class="dhd"><div><h2>المبيعات المؤكدة</h2><div class="v money">${money(val)}</div><div class="dsub">من غير الشحن${w?` ولسه <b>${money(w)}</b> مستنيين تأكيد`:''}</div></div>${cmp?`<div class="dtag">${d>0?'زيادة '+d+'%':d<0?'أقل '+(-d)+'%':'زي اللي قبلها'}<small>كانت ${money(pv)}</small></div>`:''}</div>
+ <div class="dch">${B.map((x,i)=>`<div class="dcol ${i===pk?'pk':''}" tabindex="0" role="img" aria-label="${esc(x.tt)}: ${money(x.c)}"><div class="bx">${P?`<i style="height:${H(x.p)}%"></i>`:''}<span>${x.w?`<i class="w" style="height:${H(x.w)}%"></i>`:''}${x.c?`<i style="height:${H(x.c)}%"></i>`:''}</span></div><div class="lb">${x.s?x.l:''}</div><div class="tp"><div>${esc(x.tt)}</div><div>مؤكد ${money(x.c)}</div>${x.w?`<div>مستني ${money(x.w)}</div>`:''}${P?`<div>قبلها ${money(x.p)}</div>`:''}</div></div>`).join('')}</div>
+ <div class="dlg"><span><i style="background:var(--deep)"></i>مؤكد</span>${pk>=0&&B.length>1?'<span><i style="background:var(--navy)"></i>أعلى مبيعات</span>':''}${w?'<span><i style="background:var(--mid)"></i>مستني تأكيد</span>':''}${P?`<span><i style="background:#fff"></i>${PREVTXT[p]}</span>`:''}</div></section>`}
+function dOrdV(p,T,P){const web=T.filter(o=>o.by==='web').length,by={};T.forEach(o=>by[o.brand||'']=(by[o.brand||'']||0)+1);const R=Object.entries(by).sort((x,y)=>y[1]-x[1]),top=R.length>5?R.slice(0,4):R,rest=R.slice(top.length).reduce((s,x)=>s+x[1],0),rows=top.map(([b,n])=>[(BRANDS[b]||{}).n||'براند مش معروف',n]).concat(rest?[['الباقي',rest]]:[]),mx=Math.max(1,...rows.map(r=>r[1]));
+ return `<section class="dt dord"><h2>الأوردرات</h2><div class="dhd" style="align-items:center"><div class="v">${T.length}</div>${P?`<div class="dsub"><span>${PREVTXT[p]}</span> <b style="color:#fff">${P.length}</b></div>`:''}</div><div class="dsub"><b style="color:#fff">${web}</b> <span>من الموقع،</span> <b style="color:#fff">${T.length-web}</b> <span>من الشات</span></div>
+ <div class="dbr">${rows.map(([n,c])=>`<div><div><span>${esc(n)}</span><span>${c}</span></div><u><i style="width:${c/mx*100}%"></i></u></div>`).join('')||'<div class="dsub">مفيش أوردرات في الفترة دي</div>'}</div></section>`}
+function dNeedV(){const cu=stPend().reduce((s,x)=>s+x.a,0),L=[[S.orders.filter(isWait).length,'أوردر مستني تأكيد','أكّد','confirm'],[recList().length,'متأكدين ولسه ماتسجلوش بتاريخ','سجّل','shipping'],[bostaOn()?noShip().length:0,'مالهمش شحنة على بوسطة من يومين','شوف','track','w'],[trkOf('p').length,'شحنة فيها مشكلة عند بوسطة','شوف','track','p'],[S.orders.filter(o=>needRev(o)&&(o.pay.st||'review')==='review'&&o.status!=='cancelled').length,'تحويل محتاج مراجعة','راجع','confirm'],[S.design.filter(d=>d.status==='review').length,'تصميم مستني موافقتك','افتح','design'],[cu>0?money(cu):0,'تحويلات في العهدة','ورّد','settle']].filter(x=>x[0]);
+ return L.length?`<div class="dneed">${L.map((x,i)=>`<div class="dt ${i?'':'hot'}"><div><b>${x[0]}</b><span>${x[1]}</span></div><button class="btn pri" data-a="dgo" data-p="${x[3]}" data-k="${x[4]||''}">${x[2]}</button></div>`).join('')}</div>`:''}
+function dTeamV(p){const W=S.users.filter(u=>staff(u)&&u.active&&!u.deleted),on=W.filter(onShift).length,R=W.filter(u=>['mod','manager'].includes(u.role)).map(u=>[u,stats(u,p)]).sort((x,y)=>y[1].value-x[1].value||y[1].orders-x[1].orders);
+ return `<section class="dt dteam"><div class="dhd"><h2>الفريق</h2><span class="mute" style="font-weight:700"><span>في الشيفت دلوقتي</span> <bdi dir="ltr">${on} / ${W.length}</bdi></span></div><div class="dppl">${R.map(([u,s])=>`<button data-a="person" data-u="${u.u}">${avH(u.u,58)}<b>${esc(uname(u.u))}</b><span class="money">${money(s.value)}</span><small>${s.orders} أوردر</small></button>`).join('')}</div></section>`}
+function dStageV(T){const c={};T.forEach(o=>{const k=stageOf(o);c[k]=(c[k]||0)+1});const X=[['c','مستني تأكيد','var(--sand)'],['t','لسه ماتسجلش','var(--line2)'],['w','عند المخازن','var(--ice2)'],['s','مع بوسطة','var(--ice)'],['d','اتسلم','var(--mint)'],['r','مرتجع','var(--rose)']],e=[c.x?`<span>${c.x} اتلغوا</span>`:'',c.p?`<span>${c.p} فيها مشكلة</span>`:''].filter(Boolean);
+ return `<section class="dt dstg"><h2>رحلة الأوردر</h2><div class="dsts">${X.map(([k,l,g])=>`<button style="background:${g}" data-a="dgo" data-p="${k==='c'?'confirm':k==='t'?'shipping':'track'}" data-k="${k}"><b>${c[k]||0}</b>${l}</button>`).join('')}</div>${e.length?`<div class="mute row" style="font-weight:700;margin-top:12px;gap:16px">${e.join('')}</div>`:''}</section>`}
+function dashV(){const p=ui.dp||'today',T=ordersIn(p,0,''),P=dPrev(p),hr=new Date().getHours(),M={work:['شغل الفريق',()=>teamPerfV(1)],att:['الحضور',attV],race:['السباق',()=>raceV(p)],cov:['البيدجات',coverageV],opens:['مين فتح السيستم',opensV]};if(!me.main)delete M.opens;const k=M[ui.dmt]?ui.dmt:'work';
+ return `<div class="pagehead"><h1>${hr>=5&&hr<15?'صباح الفل':'مساء الفل'} يا ${esc(String(me.greet||me.name||'').split(' ')[0])}</h1><div class="grow"></div>${periodTabs()}</div>${webHealthV()}${shopAlertV()}
+ <div class="dsh">${salesV(p,T,P)}${dOrdV(p,T,P)}${dNeedV()}${dTeamV(p)}${dStageV(T)}</div>
+ <div class="dmore"><div class="tabs">${Object.entries(M).map(([i,x])=>`<button class="tab ${i===k?'on':''}" data-a="dmt" data-k="${i}">${x[0]}</button>`).join('')}</div>${M[k][1]()}</div>
+ <div class="two" style="margin-top:16px"><div class="stack">${annV(true)}</div><div class="stack">${tasksDashV()}${payCardV(T,'المدفوع أونلاين · '+PERIODS[p])}${bostaDashV()}</div></div>`}
 
 function homeV(){if(me.role==='admin')return dashV();if(isPM(me))return pmHomeV();if(me.role==='owner')return ownerV();const a=curAtt(me),mode=dayMode(me);let body='';
  if(me.role==='manager'){const pend=S.orders.filter(o=>o.status==='pending'||o.status==='noanswer');
@@ -755,7 +827,7 @@ function homeV(){if(me.role==='admin')return dashV();if(isPM(me))return pmHomeV(
   <div class="two"><div class="stack">${raceV()}${teamPerfV()}${attV()}</div><div class="stack">${coverageV()}${annV(true)}</div></div>`}
  else if(me.role==='mod'){const br=activeBrands(me),mine=todays().filter(o=>o.by===me.u),offs=OFFERS.filter(o=>br.includes(o.b));
   body=`<div class="two"><div class="stack">
-  <div class="card" style="background:linear-gradient(135deg,var(--navy),#14508F);color:#fff;border:0"><div class="row" style="justify-content:space-between"><div><div style="opacity:.75;font-weight:700">أوردراتك النهارده</div><div style="font-size:40px;font-weight:800;line-height:1.1">${mine.length}</div></div>
+  <div class="card" style="background:var(--navy);color:#fff;border:0"><div class="row" style="justify-content:space-between"><div><div style="opacity:.75;font-weight:700">أوردراتك النهارده</div><div style="font-size:40px;font-weight:800;line-height:1.1">${mine.length}</div></div>
   <button class="btn big" style="background:var(--sky);border-color:var(--sky);color:#fff" data-a="go" data-p="paste">${ic('paste')} سجّلي أوردر</button></div>
   <div class="row" style="margin-top:10px">${Object.keys(ST).map(s=>{const c=mine.filter(o=>o.status===s).length;return c?`<span class="chip" style="background:rgba(255,255,255,.14);color:#fff">${ST[s][0]} ${c}</span>`:''}).join('')}</div></div>
   <div class="card"><h3>${ic('bag')} العروض الشغالة على صفحاتك</h3>${offs.length?offs.map(o=>`<div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line2)"><div>${bchip(o.b)} <b>${esc(o.t)}</b><div class="mute small">${esc(o.d)}</div></div><button class="btn sm" data-a="copy" data-t="${esc(o.t+'\n'+o.d+'\n'+o.u)}">${ic('copy',14)} انسخي</button></div>`).join(''):'<div class="mute">مفيش عروض على صفحاتك</div>'}</div>
@@ -926,7 +998,7 @@ const delta=(a,b,inv)=>{if(a==null||b==null||!b)return '';const d=Math.round((a-
 const pc=v=>v==null?'—':Math.round(v)+'%';
 const PREVTXT={today:'امبارح',yd:'أول امبارح',td2:'اليومين اللي قبلهم',week:'الأسبوع اللي قبله',month:'الشهر اللي قبله',q:'الـ 90 يوم اللي قبلهم',cu:'نفس المدة اللي قبلها'};
 function ceoKpi(icn,val,lbl,d){return `<div class="card"><div class="row" style="justify-content:space-between"><span class="mute small" style="font-weight:700">${lbl}</span><span style="color:var(--sky)">${ic(icn,18)}</span></div><div style="font-size:28px;font-weight:800;color:var(--navy);margin:6px 0 2px">${val}</div>${d||'<span class="mute small">&nbsp;</span>'}</div>`}
-function barsV(rows,max){max=max||Math.max(1,...rows.map(r=>r[1]));return rows.map(([l,v,extra])=>`<div style="margin:7px 0"><div class="row small" style="justify-content:space-between"><span>${l}</span><b>${v}${extra?` <span class="mute" style="font-weight:400">${extra}</span>`:''}</b></div><div style="height:7px;background:var(--line2);border-radius:9px;overflow:hidden;margin-top:3px"><div style="height:100%;width:${Math.round(v/max*100)}%;background:linear-gradient(90deg,var(--navy),var(--sky));border-radius:9px"></div></div></div>`).join('')||'<div class="mute">مفيش بيانات لسه</div>'}
+function barsV(rows,max){max=max||Math.max(1,...rows.map(r=>r[1]));return rows.map(([l,v,extra])=>`<div style="margin:7px 0"><div class="row small" style="justify-content:space-between"><span>${l}</span><b>${v}${extra?` <span class="mute" style="font-weight:400">${extra}</span>`:''}</b></div><div style="height:7px;background:var(--line2);border-radius:9px;overflow:hidden;margin-top:3px"><div style="height:100%;width:${Math.round(v/max*100)}%;background:var(--deep);border-radius:9px"></div></div></div>`).join('')||'<div class="mute">مفيش بيانات لسه</div>'}
 function alertRow([t,m,L]){const c=t==='info'?'':t,i=t==='bad'?'✕':'!';if(!L||!L.length)return `<div class="wl ${c}" style="margin:6px 0">${i} ${esc(m)}</div>`;
  const it=x=>x.ts?`<a href="#" class="alr" data-a="order" data-id="${esc(x.id)}"><b>#${esc(x.id)}</b><span>${esc(x.name||'')}</span><span>${esc((BRANDS[x.brand]||{}).n||'')}</span><span>${x.status==='noanswer'?'مبتردش · ':''}${Math.max(1,Math.floor((Date.now()-new Date(x.ts))/864e5))} يوم</span><span class="mute">${esc(x.by==='web'?'الموقع':uname(x.by))}</span></a>`:`<div class="alr"><b>${esc(uname(x.u))}</b></div>`;
  return `<details class="wl ${c} aldet" style="margin:6px 0"><summary>${i} ${esc(m)} <span class="alsee">اعرضهم</span></summary><div class="alst">${L.map(it).join('')}</div></details>`}
@@ -952,7 +1024,7 @@ function ownerV(){const P=OP(),p=ui.dp||P.period||'today',b=ui.ob!==undefined?ui
  const byB={};L.forEach(o=>{const x=byB[o.brand||'']=byB[o.brand||'']||{n:0,ok:0,v:0,dec:0};x.n++;if(!['pending','noanswer'].includes(o.status))x.dec++;if(OKS.includes(o.status)){x.ok++;x.v+=(+o.amount||0)}});
  const days=[...Array(30)].map((_,i)=>ymd(new Date(Date.now()-(29-i)*864e5))),cnt=days.map(d=>{const D=S.orders.filter(o=>dayOf(o.ts)===d&&(!b||o.brand===b));return{d,n:D.length,ok:D.filter(o=>OKS.includes(o.status)).length}}),mx=Math.max(1,...cnt.map(c=>c.n));
  const hmx=Math.max(1,...hrs),peak=hrs.indexOf(Math.max(...hrs)),medal=['🥇','🥈','🥉'];
- return `<div class="card" style="background:linear-gradient(135deg,var(--navy),#14508F 70%,#1d6fae);color:#fff;border:0;margin-bottom:16px;padding:26px 28px">
+ return `<div class="card" style="background:var(--navy);color:#fff;border:0;margin-bottom:16px;padding:26px 28px">
  <div class="row" style="justify-content:space-between;align-items:flex-start"><div><div style="opacity:.8;font-weight:700">${new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'})}</div>
  <h1 style="color:#fff;margin:6px 0 4px;font-size:30px">${hr>=5&&hr<12?'صباح الخير':hr<17&&hr>=12?'نهارك سعيد':'مساء الخير'} يا ${esc(nm)}</h1><div style="opacity:.9;font-size:16px">يارب تكون بخير النهارده 🤍 ده ملخص الشغل لحد دلوقتي</div></div>
  <div class="hside"><div class="row" style="gap:8px"><button class="btn sm" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent" data-a="go" data-p="oorders">${ic('bag',14)} الأوردرات</button><button class="btn sm" style="background:rgba(255,255,255,.14);color:#fff;border-color:transparent" data-a="go" data-p="team">${ic('users',14)} الفريق</button></div>${heroPer(p)}</div></div>
@@ -1356,6 +1428,7 @@ const A={
  ocust:el=>{ui.cq=el.dataset.ph;page='customers';render();scrollTo(0,0)},
  order:el=>{if(page!=='order')ui.back=page;ui.oid=el.dataset.id;page='order';render();scrollTo(0,0)},
  person:el=>{ui.pu=el.dataset.u;page='person';render();scrollTo(0,0)},
+ dgo:el=>{const k=el.dataset.k;page=el.dataset.p;if(page==='track'&&k){ui.tt=k;ui.tq=''}render();scrollTo(0,0)},dmt:el=>{ui.dmt=el.dataset.k;render()},
  dp:el=>{ui.dp=el.dataset.p;if(ui.dp==='cu'&&!ui.df)ui.df=ui.dt=today();render()},
  dpc:()=>{let f=$('#dpF').value,t=$('#dpT').value;if(!f||!t)return toast('اختار التاريخين');if(f>t)[f,t]=[t,f];ui.df=f;ui.dt=t;render()},
  amode:el=>{ui.amode=el.dataset.m;render()},
@@ -1865,7 +1938,7 @@ Object.assign(A,{pfEx:async el=>{if(!confirm('تلغي الخصم ده؟ مش ه
  pfSave:async()=>{const R=PF.C['*']||{},v=id=>Math.max(0,Math.round(+(document.getElementById(id)||{}).value||0)),n=(R.reply&&R.reply.length?R.reply:[[31,6],[20,4],[10,2],[5,1]]).length;
   const nr={...R,from:(document.getElementById('pfFrom')||{}).value||'',cap:v('pfCap'),step:Math.max(1,v('pfStep')),absent:v('pfAbs'),reply:[...Array(n)].map((_,i)=>[v('pfRm'+i),v('pfRp'+i)]).filter(r=>r[0]>0).sort((a,b)=>b[0]-a[0]),rec:[...document.querySelectorAll('.pfRec:checked')].map(x=>x.value),lift:[...document.querySelectorAll('.pfLft:checked')].map(x=>x.value),brate:Math.min(100,v('pfBr')),bmax:Math.min(100,v('pfBm')),bweek:Math.min(5,v('pfBw')),bonus:pfB().L.map((r,i)=>[r[0],Math.max(1,Math.min(5,v('pfBp'+i)))])};
   const{error}=await sb.from('perf_cfg').upsert([{u:'*',data:nr},...pfPeople().map(u=>({u:u.u,data:{...(PF.C[u.u]||{}),sal:v('pfS_'+u.u)}}))]);if(error)return toast(error.message);toast('اتحفظ ✓');pfLoad(1)}});
-const APPVER='202612291000';let verNew='';
+const APPVER='202612292300';let verNew='';
 const verBusy=()=>!!(document.querySelector('.whybg')||dirty||syncing||parsed.length||(ui.pt&&ui.pt.trim())||ui.ce||ui.eu||ui.shT||ui.saving||ui.busy||ui.calp||ui.np||ui.bf||Object.values(ui.k||{}).some(v=>String(v||'').trim())||[...document.querySelectorAll('#app textarea,#app input:not([type=date]):not([type=checkbox]):not([type=hidden]):not([disabled])')].some(e=>e===document.activeElement||e.value!==e.defaultValue));
 function verGo(){try{sessionStorage.verTry=verNew;sessionStorage.verPage=page}catch(e){}location.replace(location.pathname+'?v='+verNew)}
 function verBar(){if(document.getElementById('verBar'))return;const b=document.createElement('button');b.id='verBar';b.className='btn pri';b.style.cssText='position:fixed;bottom:16px;left:16px;z-index:60;box-shadow:0 8px 24px rgba(10,42,79,.3)';b.textContent='فيه نسخة جديدة: دوس للتحديث';b.onclick=()=>{if(!verBusy()||confirm('لو كاتب حاجة لسه ماتحفظتش هتروح. تحدّث دلوقتي؟'))verGo()};document.body.append(b)}
