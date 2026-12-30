@@ -1,0 +1,41 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>صفحة شركاء ورود</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:Cairo,sans-serif;background:#F7F3F9;color:#2C0F30;line-height:1.7}
+main{max-width:460px;margin:auto;padding:18px}header{background:#2C0F30;color:#fff;padding:14px 18px;font-weight:900;text-align:center}
+.c{background:#fff;border:1px solid #E8DEEC;border-radius:14px;padding:16px;margin-bottom:12px}h2{font-size:17px;margin-bottom:8px}
+input,select{width:100%;font:inherit;padding:10px;border:1px solid #D9CBDE;border-radius:10px;margin:4px 0 10px;background:#fff;color:inherit}
+button{width:100%;font:inherit;font-weight:700;padding:11px;border:0;border-radius:10px;background:#5B2160;color:#fff;cursor:pointer}button:disabled{background:#C9BBCD;cursor:default}
+button.l{background:none;color:#5B2160;padding:6px}.big{font-size:38px;font-weight:900}.m{color:#765F7B;font-size:14px}.e{color:#A32A22;font-weight:700;margin-top:8px;min-height:1em}
+.row{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #F0E9F2;padding:8px 0;font-size:14px}.bar{height:8px;background:#EFE7F1;border-radius:8px;margin:8px 0}.bar i{display:block;height:100%;background:#5B2160;border-radius:8px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.g b{display:block;font-size:22px}
+</style></head><body><header>ورود · صفحة الشركاء</header><main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const db=supabase.createClient(window.PCFG.url,window.PCFG.key,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'ref-partner'}});
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=v=>(Math.round((+v||0)*100)/100).toLocaleString('en')+' ج';
+const ST={pending:'مستني تأكيد',noanswer:'مستني تأكيد',confirmed:'اتأكد',shipped:'في الطريق',delivered:'اتسلم',returned:'مرتجع',cancelled:'اتلغى'};
+let tok='';try{tok=sessionStorage.getItem('rt')||''}catch(e){}
+const setTok=t=>{tok=t;try{t?sessionStorage.setItem('rt',t):sessionStorage.removeItem('rt')}catch(e){}};
+async function rpc(name,args){const{data,error}=await db.rpc(name,args);if(error)throw new Error('حصلت مشكلة، جربي تاني');if(data&&data.error){if(data.error==='login'){setTok('');login();throw new Error('')}throw new Error(data.error)}return data}
+const say=(id,m)=>{const e=$(id);if(e)e.textContent=m};
+function login(){$('#app').innerHTML=`<form class="c" id="f"><h2>تسجيل الدخول</h2><label>رقم الموبايل<input name="p" inputmode="numeric" required autocomplete="username"></label><label>كود الدخول<input name="c" type="password" inputmode="numeric" required autocomplete="current-password"></label><button>دخول</button><p class="e" id="e"></p></form>`;
+ $('#f').onsubmit=async e=>{e.preventDefault();const f=e.target;f.querySelector('button').disabled=true;try{setTok((await rpc('ref_login',{p_phone:f.p.value,p_pin:f.c.value})).token);await home()}catch(x){say('#e',x.message);const b=f.querySelector('button');if(b)b.disabled=false}}}
+async function home(note){if(!tok)return login();let d;try{d=await rpc('ref_portal',{p_token:tok})}catch(x){if(x.message)$('#app').innerHTML=`<div class="c">${esc(x.message)}</div>`;return}
+ const s=d.s,a=+s.available||0,can=Math.floor(a/500)*500,pend=(+s.pending||0)>0,ok=can>=500&&!pend&&d.pay_number&&!d.change_pending;
+ $('#app').innerHTML=`<div class="c"><p class="m">أهلا ${esc(d.name)}، كودك <b><bdi>${esc(d.code)}</bdi></b></p><p class="m">الرصيد المتاح</p><div class="big">${n(a)}</div>
+ <div class="bar"><i style="width:${Math.min(100,Math.max(0,a/5))}%"></i></div><p class="m">${a<500?'باقي '+n(500-a)+' على أقل مبلغ للسحب':'تقدري تسحبي '+n(can)}</p>
+ <button id="w" ${ok?'':'disabled'}>${ok?'طلب سحب '+n(can):pend?'طلبك مستني التحويل':d.change_pending?'تغيير الرقم مستني الموافقة':!d.pay_number&&a>=500?'سجلي رقم التحويل الأول':'السحب من 500 ج'}</button><p class="m">التحويل خلال 24 ساعة.</p><p class="e" id="e">${esc(note||'')}</p></div>
+ <div class="c g"><div><b>${s.orders}</b>أوردر</div><div><b>${s.delivered}</b>اتسلم</div><div><b>${s.open}</b>لسه</div></div>
+ <div class="c"><h2>رقم التحويل</h2><p class="m">${d.pay_number?esc(d.pay_method)+' <bdi>'+esc(d.pay_number)+'</bdi> باسم '+esc(d.pay_name):'لسه مفيش رقم مسجل'}</p>${d.change_pending?'<p class="m">طلبك مستني موافقة الإدارة.</p>':`<form id="n"><label>الطريقة<select name="m"><option>محفظة موبايل</option><option>إنستاباي</option></select></label><label>الرقم<input name="num" inputmode="numeric" required></label><label>اسم صاحب الرقم<input name="nm" required></label><button>${d.pay_number?'طلب تغيير الرقم':'تسجيل الرقم'}</button><p class="e" id="e2"></p></form>`}</div>
+ <div class="c"><h2>أوردراتك</h2>${d.orders.map(o=>`<div class="row"><span><bdi>${esc(o.id)}</bdi> ${ST[o.status]||''}</span><b>${o.status==='delivered'?n(o.commission):'—'}</b></div>`).join('')||'<p class="m">لسه مفيش أوردرات بكودك.</p>'}<p class="m">العمولة بتتحسب لما الأوردر يتسلم، على سعر المنتجات من غير الشحن.</p></div>
+ ${d.withdrawals.length?`<div class="c"><h2>طلبات السحب</h2>${d.withdrawals.map(w=>`<div class="row"><span>${new Date(w.at).toLocaleDateString('en-GB')} ${w.status==='paid'?'اتحول':w.status==='rejected'?'اترفض':'مستني'}</span><b>${n(w.amount)}</b></div>`).join('')}</div>`:''}
+ <button class="l" id="out">خروج</button>`;
+ $('#out').onclick=()=>{setTok('');login()};
+ $('#w').onclick=async e=>{if(!confirm('تأكيد طلب سحب '+n(can)+' على '+d.pay_number+'؟'))return;e.target.disabled=true;try{await rpc('ref_withdraw',{p_token:tok});await home('طلبك اتسجل')}catch(x){if(x.message)await home(x.message)}};
+ const f=$('#n');if(f)f.onsubmit=async e=>{e.preventDefault();try{await rpc('ref_change_number',{p_token:tok,p_method:f.m.value,p_number:f.num.value,p_name:f.nm.value});await home('الرقم اتبعت للإدارة للموافقة')}catch(x){say('#e2',x.message)}}}
+home();
+</script></body></html>
